@@ -229,6 +229,16 @@ final class HostController {
         case ("DELETE", let p) where p.hasPrefix("/api/sessions/"):
             media.close(sessionID: String(p.dropFirst("/api/sessions/".count)))
             return [:] as [String: String]
+        case ("GET", "/api/privacy"):
+            return privacyPayload()
+        case ("POST", "/api/privacy"):
+            guard req.local else { throw PlatformError("Local access required.", status: 403) }
+            let body = try JSONObject.decode(req.body)
+            guard let enabled = try JSONObject.optBool(body, "enabled") else {
+                throw PlatformError("Supply enabled.", status: 400)
+            }
+            PrivacyShield.shared.setEnabled(enabled)
+            return privacyPayload()
         case ("GET", "/api/clipboard"):
             return ["text": transfer.clipboardText()]
         case ("DELETE", let p) where p.hasPrefix("/api/displays/"):
@@ -258,6 +268,7 @@ final class HostController {
             "launchAtLogin": SMAppService.mainApp.status == .enabled,
             "connections": media.sessionCount, "sessions": sessions,
             "displays": displays.list(),
+            "privacy": privacyPayload(),
             "codecs": media.supportedCodecs, "localSettings": req.local,
             "update": AppUpdater.shared.remoteStatusPayload(),
             "direct": directStatusPayload(includeToken: req.local),
@@ -633,6 +644,10 @@ final class HostController {
         } catch {
             return .error(error.localizedDescription, status: 500)
         }
+    }
+
+    private func privacyPayload() -> [String: Any] {
+        ["enabled": PrivacyShield.shared.isEnabled, "active": PrivacyShield.shared.isShowing]
     }
 
     private func wakeablePeersPayload(localLANs: [LANInterface]) -> [[String: Any]] {

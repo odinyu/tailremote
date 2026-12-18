@@ -105,6 +105,7 @@
 - **零框架原生被控端**：直接基于操作系统原生 API 编写：macOS 为纯 AppKit + `Network.framework`，Windows 为纯 Win32/Direct2D + Winsock2（`0.49 MB` 安装器），Omarchy（`Arch Linux · Hyprland`，`262 KB` `.pkg.tar.zst` 包）内置纯 C11 原生 Wayland Hub 界面、PipeWire 音频、Wayland 输入与剪贴板、自动亮屏与防休眠以及网络唤醒（Wake-on-LAN）。无 WebView、无 FFmpeg、无第三方运行时 DLL。
 - **为桌面与触控而生**：macOS 与 Windows 自动以无边框独立应用窗口打开，Omarchy 提供原生 Wayland Hub 界面；手机与平板端提供流畅本地光标、支持单手按住滑动拖拽的悬浮触控栏、随系统自适应的修饰键（`⌘ ⌃ ⌥ ⇧` / `Ctrl Win Alt`）、**拉满** / **省流** 串流模式以及三区拖拽文件传输（**下载**、**桌面**、**剪贴板**）。
 - **虚拟显示器与远程解锁**：无显示器 Mac 原生创建 HiDPI Retina 虚拟屏，Windows 一键安装开源虚拟显示器驱动（带 SHA-256 校验），Omarchy 支持 Hyprland 无屏虚拟显示器（`--headless`），并通过仅监听本地的轻量后台服务（`SMAppService` / Windows 服务）支持锁屏与 UAC 远程输入。
+- **防窥模式**：`tailremote privacy on` 在远端连接时用黑屏覆盖每个本地显示器，覆盖层不进入采集，远端画面照常；`off` 关闭，默认关闭。
 
 <br />
 
@@ -117,6 +118,7 @@ tailremote start                                           # 静默启动被控�
 tailremote status                                          # 查询链接、显示器、权限、会话与在线节点
 tailremote wake <peer|mac>                                 # 通过局域网或 Tailnet 中继唤醒休眠节点 (macOS / Windows)
 tailremote display add --width 1920 --height 1080 --hidpi  # 创建 2x HiDPI 虚拟显示器 (macOS)
+tailremote privacy on|off                                  # 远程会话时关闭本地屏幕显示 (macOS)
 tailremote stop                                            # 停止被控端 (Omarchy: systemctl --user stop tailremote-host.service)
 ```
 

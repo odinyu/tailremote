@@ -98,6 +98,7 @@ final class MediaEngine {
 
     private func updateActivity() {
         PlatformPower.setSessionActive(!sessions.isEmpty)
+        PrivacyShield.shared.setSessionCount(sessions.count)
         onSessionCountChanged?(sessions.count)
         if sessions.isEmpty {
             stopDisplayObservers()

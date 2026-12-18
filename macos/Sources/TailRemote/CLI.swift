@@ -7,7 +7,7 @@ enum TailRemoteCLI {
     static func shouldHandle(_ args: [String]) -> Bool {
         guard args.count >= 2 else { return false }
         switch args[1] {
-        case "start", "stop", "url", "status", "update", "display", "direct", "wake", "help", "--help", "-h":
+        case "start", "stop", "url", "status", "update", "display", "privacy", "direct", "wake", "help", "--help", "-h":
             return true
         default:
             return false
@@ -45,6 +45,8 @@ enum TailRemoteCLI {
             code = runUpdate()
         case "display":
             code = runDisplay(args: rest)
+        case "privacy":
+            code = runPrivacy(args: rest)
         case "direct":
             code = runDirect(args: rest)
         case "wake":
@@ -71,6 +73,7 @@ enum TailRemoteCLI {
           tailremote display add --width W --height H [--hidpi]
                                              Create a virtual display
           tailremote display remove          Remove the virtual display
+          tailremote privacy on|off|status   Blank the local screen during remote sessions
           tailremote direct on [--port N]    Enable Direct Network (LAN / VPN) listener
           tailremote direct off              Disable Direct Network listener
           tailremote direct rotate-token     Generate a new Direct Network access token
@@ -272,6 +275,36 @@ enum TailRemoteCLI {
         default:
             return fail("Unknown display subcommand: " + action)
         }
+    }
+
+    @inline(never)
+    private static func runPrivacy(args: [String]) -> Int32 {
+        switch args.first {
+        case "on", "off":
+            let enabled = args.first == "on"
+            let body = Data(("{\"enabled\":" + (enabled ? "true" : "false") + "}").utf8)
+            let result = localRequest(method: "POST", path: "/api/privacy", body: body)
+            guard case .response(let code, let data) = result, code == 200,
+                  let obj = parseJSON(data) else {
+                return failRequest(result, fallback: "Could not change privacy mode.")
+            }
+            outKV("Privacy:  ", privacyLine(obj))
+            return 0
+        case nil, "status":
+            guard let status = fetchStatus(), let obj = dictVal(status, "privacy") else {
+                return failC(notRunningMsg)
+            }
+            outKV("Privacy:  ", privacyLine(obj))
+            return 0
+        default:
+            return fail("Unknown privacy subcommand: " + args[0])
+        }
+    }
+
+    @inline(never)
+    private static func privacyLine(_ dict: NSDictionary) -> String {
+        (boolVal(dict, "enabled") ? "on" : "off")
+            + (boolVal(dict, "active") ? " (shield active)" : "")
     }
 
     @inline(never)
@@ -501,6 +534,9 @@ enum TailRemoteCLI {
             var lines: [String] = []
             for d in displays { lines.append(formatDisplayLine(d)) }
             printSectionC("Displays:", lines)
+        }
+        if let privacy = dictVal(status, "privacy") {
+            outKV("Privacy:  ", privacyLine(privacy))
         }
         let connections = optInt(status, "connections") ?? 0
         if !sessions.isEmpty {

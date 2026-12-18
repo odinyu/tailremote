@@ -27,6 +27,7 @@ TailRemote is an open-source (AGPL-3.0, `https://github.com/LewisOrton/tailremot
   - **Omarchy / Arch Linux (Hyprland)**: Install with `sudo pacman -U tailremote-*.pkg.tar.zst` (installs `/usr/bin/tailremote` and the systemd user service without modifying host firewall rules), then enable and start the user service with `systemctl --user enable --now tailremote-host.service`.
 - Discover commands via `tailremote --help`, read its plain-text `Key: Value` output directly, and never hand-edit `settings.json`.
 - Start host, enable `direct` mode if not using Tailscale, add a HiDPI virtual display on headless macOS if `Displays` is `0` (or pass `--headless` on Hyprland), and verify `tailremote status`.
+- **Privacy shield** (macOS): `tailremote privacy on` blanks every local display while a viewer is connected; the overlay is excluded from capture, so the remote stream keeps showing the desktop.
 - **Wake-on-LAN**: On macOS and Windows, run `tailremote wake <peer|mac>` (optional `--broadcast <ip>`) to wake a sleeping peer by Tailnet name or MAC address; if this machine is on a different network, TailRemote automatically relays `POST /api/wake` over Tailscale HTTPS via any online macOS, Windows, or Omarchy / Arch Linux peer on the target's LAN.
 
 ## 3. Handoff (Never Stop at "Installed")

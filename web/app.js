@@ -9,11 +9,7 @@ import { installMobileUI } from './mobile-ui.js';
 import { installPanels } from './panels.js';
 import {
   $,
-  clearCompletedUpdateVersion,
-  completedUpdateVersion,
-  hostUpdating,
   initOverlay,
-  receiveHostUpdate,
   refreshHud,
   resetWeakNetworkDetector,
   showAuth,
@@ -331,11 +327,6 @@ function startViewer() {
       const status = await api('/api/status');
       if (!isSelectionCurrent(generation)) return;
       host = status;
-      if (completedUpdateVersion && status.update?.current !== completedUpdateVersion) {
-        clearCompletedUpdateVersion();
-      }
-      receiveHostUpdate(host.update);
-      if (hostUpdating) return;
       if (host.sameDevice) {
         showConnection(t('conn.sameDevice'), true);
         $('reconnect').hidden = true;
@@ -431,7 +422,6 @@ function startViewer() {
       prevSession?.id &&
       current === prevSession &&
       prevSession.pc?.connectionState === 'connected' &&
-      !hostUpdating &&
       prevCodec === prefs.codec &&
       !(prefs.audio && !prevSession.audio)
     ) {
@@ -547,7 +537,7 @@ function startViewer() {
   $('keepDirection').onclick = () => showConnection(t('conn.kept'), true);
   $('reconnect').onclick = load;
   $('dataSaverButton').onclick = () => {
-    if (hostUpdating || !display || !prefs) return;
+    if (!display || !prefs) return;
     resetStartupRecovery();
     prefs.dataSaver = true;
     prefs.fps = streamMode(prefs).fps;
@@ -556,7 +546,7 @@ function startViewer() {
     connect();
   };
   $('fallbackH264Button').onclick = () => {
-    if (hostUpdating || !display || !prefs) return;
+    if (!display || !prefs) return;
     resetStartupRecovery();
     resetHevcAutoFallback();
     prefs.codec = 'H264';
@@ -646,7 +636,6 @@ function startViewer() {
     refreshHud,
     scheduleHide,
     clearHideTimer: () => clearTimeout(hideTimer),
-    onHostUpdate: receiveHostUpdate,
     onCodecChange: resetHevcAutoFallback,
     showToast: (msg, ms) => transfer.showToast(msg, ms),
     restoreStageFocus,

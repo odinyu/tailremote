@@ -27,7 +27,7 @@ extension AppLanguage {
     private static let englishOnlyStrings: [String: String] = [
         "direct.noInterface": "No active network connection",
         "devices.errorTitle": "Could not load devices",
-        "update.checkFailedTitle": "Update check failed",
+
         "alert.openFailed": "Could not open {name}",
         "alert.checkTailscale": "Check that both devices are connected to Tailscale.",
         "ai.directFailed": "Direct network couldn’t start on this port.",
@@ -45,8 +45,7 @@ extension AppLanguage {
     menu.unavailable
     menu.open
     menu.connectTailscale
-    menu.checkUpdates
-    menu.updateAvailable
+
     menu.quit
     status.connected
     status.ready
@@ -88,12 +87,7 @@ extension AppLanguage {
     footer.remoteUnlock
     footer.remoteUnlockHelp
     footer.launchAtLogin
-    update.downloading
-    update.verifying
-    update.installing
-    update.upToDateTitle
-    update.upToDateBody
-    update.ok
+
     ai.copy
     ai.copied
     devices.wake

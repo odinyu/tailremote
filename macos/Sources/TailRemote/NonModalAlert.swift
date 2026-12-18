@@ -37,7 +37,7 @@ final class NonModalAlert: NSObject {
         alert.alertStyle = .warning
         alert.messageText = title
         alert.informativeText = summary
-        let okButton = alert.addButton(withTitle: AppLanguage.t("update.ok"))
+        let okButton = alert.addButton(withTitle: "OK")
         okButton.keyEquivalent = "\r"
         alert.addButton(withTitle: AppLanguage.t("ai.copy"))
         present(alert, tag: tag, onButton: { response, button in

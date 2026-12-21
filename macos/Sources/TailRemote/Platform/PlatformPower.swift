@@ -1,7 +1,8 @@
 import Foundation
 import IOKit.pwr_mgt
 
-/// Wakes sleeping displays on incoming remote connections and prevents idle display sleep while a viewer is connected.
+/// Wakes sleeping displays on incoming remote connections, prevents idle display sleep while a viewer is connected,
+/// and holds a system-sleep prevention assertion for as long as the host app runs.
 @MainActor
 final class PlatformPower {
     typealias ScheduleAfterOp = (_ delay: TimeInterval, _ action: @escaping @MainActor () -> Void) -> () -> Void
@@ -17,6 +18,7 @@ final class PlatformPower {
     private let scheduleAfter: ScheduleAfterOp
 
     private var displaySleepAssertion: IOPMAssertionID = nullAssertionID
+    private var systemSleepAssertion: IOPMAssertionID = nullAssertionID
     private var userActivityAssertion: IOPMAssertionID = nullAssertionID
     private var sessionActive = false
     private var lastUserActivityDeclareTime: TimeInterval = 0
@@ -32,6 +34,15 @@ final class PlatformPower {
     /// Holds a display-sleep prevention assertion while at least one remote viewer is active.
     static func setSessionActive(_ active: Bool) {
         shared.setSessionActive(active)
+    }
+
+    /// Prevents idle system sleep while the host app keeps running.
+    static func startKeepAwake() {
+        shared.startKeepAwake()
+    }
+
+    static func stopKeepAwake() {
+        shared.stopKeepAwake()
     }
 
     init(
@@ -93,6 +104,25 @@ final class PlatformPower {
                 userActivityAssertion = Self.nullAssertionID
             }
         }
+    }
+
+    func startKeepAwake() {
+        guard systemSleepAssertion == Self.nullAssertionID else { return }
+        var id = Self.nullAssertionID
+        if IOPMAssertionCreateWithName(
+            kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
+            IOPMAssertionLevel(kIOPMAssertionLevelOn),
+            "TailRemote host running" as CFString,
+            &id
+        ) == kIOReturnSuccess, id != Self.nullAssertionID {
+            systemSleepAssertion = id
+        }
+    }
+
+    func stopKeepAwake() {
+        guard systemSleepAssertion != Self.nullAssertionID else { return }
+        _ = releaseAssertionOp(systemSleepAssertion)
+        systemSleepAssertion = Self.nullAssertionID
     }
 
     private func declareUserActivity(minInterval: TimeInterval, currentTime: TimeInterval) {

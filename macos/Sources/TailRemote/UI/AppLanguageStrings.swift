@@ -3,11 +3,11 @@ import Foundation
 extension AppLanguage {
     // Newline-delimited UTF-8 localization tables (one key list and one value block per language).
     static let strings: [String: [String: String]] = {
-        let keys = rawKeys.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let keys = rawKeys.split(separator: "\n").map(String.init)
         var result: [String: [String: String]] = [:]
         result.reserveCapacity(rawTables.count)
         for (code, block) in rawTables {
-            let values = block.split(separator: "\n", omittingEmptySubsequences: false)
+            let values = block.split(separator: "\n")
             var table: [String: String] = [:]
             table.reserveCapacity(keys.count + (code == "en" ? englishOnlyStrings.count : 0))
             for (key, value) in zip(keys, values) {
@@ -45,7 +45,6 @@ extension AppLanguage {
     menu.unavailable
     menu.open
     menu.connectTailscale
-
     menu.quit
     status.connected
     status.ready
@@ -87,7 +86,6 @@ extension AppLanguage {
     footer.remoteUnlock
     footer.remoteUnlockHelp
     footer.launchAtLogin
-
     ai.copy
     ai.copied
     devices.wake
@@ -110,8 +108,7 @@ extension AppLanguage {
         {name} · Unavailable
         Open TailRemote…
         Connect to Tailscale
-        Check for Updates…
-        Update Available (v{version})…
+
         Quit TailRemote
         {count} connected
         Ready
@@ -153,12 +150,7 @@ extension AppLanguage {
         Remote unlock
         Allow typing your password remotely on the macOS Lock Screen
         Launch at login
-        Downloading v{version}… {pct}%
-        Verifying update…
-        Installing & restarting…
-        You’re up to date
-        TailRemote {version} is currently the newest version available.
-        OK
+
         Copy for AI
         Copied · Paste to AI
         Wake
@@ -179,8 +171,7 @@ extension AppLanguage {
         {name} · 不可用
         打开 TailRemote…
         连接 Tailscale
-        检查更新…
-        发现新版本 (v{version})…
+
         退出 TailRemote
         {count} 个已连接
         就绪
@@ -222,12 +213,7 @@ extension AppLanguage {
         远程解锁
         允许在 macOS 锁屏界面远程输入密码
         开机自启
-        正在下载 v{version}… {pct}%
-        正在校验安装包…
-        正在安装并重启…
-        已是最新版本
-        TailRemote {version} 已是当前最新版本。
-        好
+
         复制给 AI 排错
         已复制 · 粘贴给 AI
         唤醒
@@ -248,8 +234,7 @@ extension AppLanguage {
         {name} · 無法使用
         開啟 TailRemote…
         連線至 Tailscale
-        檢查更新…
-        有新版本可用 (v{version})…
+
         結束 TailRemote
         {count} 個已連線
         就緒
@@ -291,12 +276,7 @@ extension AppLanguage {
         遠端解鎖
         允許在 macOS 鎖定畫面遠端輸入密碼
         登入時啟動
-        正在下載 v{version}… {pct}%
-        正在驗證更新…
-        正在安裝並重新啟動…
-        已是最新版本
-        TailRemote {version} 已是目前最新版本。
-        好
+
         複製給 AI 排錯
         已複製 · 貼給 AI
         喚醒
@@ -317,8 +297,7 @@ extension AppLanguage {
         {name} · 利用不可
         TailRemote を開く…
         Tailscale に接続
-        アップデートを確認…
-        アップデートあり (v{version})…
+
         TailRemote を終了
         {count} 件接続中
         準備完了
@@ -360,12 +339,7 @@ extension AppLanguage {
         リモートロック解除
         macOS のロック画面でリモートからパスワード入力を許可
         ログイン時に起動
-        v{version} をダウンロード中… {pct}%
-        アップデートを検証中…
-        インストールして再起動中…
-        最新バージョンです
-        TailRemote {version} は現在最新です。
-        OK
+
         AI にコピーして診断
         コピー済み · AI に貼り付け
         スリープ解除
@@ -386,8 +360,7 @@ extension AppLanguage {
         {name} · 사용 불가
         TailRemote 열기…
         Tailscale 연결
-        업데이트 확인…
-        업데이트 가능 (v{version})…
+
         TailRemote 종료
         {count}개 연결됨
         준비됨
@@ -429,12 +402,7 @@ extension AppLanguage {
         원격 잠금 해제
         macOS 잠금 화면에서 원격으로 암호 입력 허용
         로그인 시 실행
-        v{version} 다운로드 중… {pct}%
-        업데이트 확인 중…
-        설치 및 재시작 중…
-        최신 버전입니다
-        TailRemote {version}은(는) 현재 최신 버전입니다.
-        확인
+
         AI에 복사하여 해결
         복사됨 · AI에 붙여넣기
         깨우기
@@ -455,8 +423,7 @@ extension AppLanguage {
         {name} · Nicht verfügbar
         TailRemote öffnen…
         Mit Tailscale verbinden
-        Nach Updates suchen…
-        Update verfügbar (v{version})…
+
         TailRemote beenden
         {count} verbunden
         Bereit
@@ -498,12 +465,7 @@ extension AppLanguage {
         Fernentsperrung
         Passworteingabe auf dem macOS-Sperrbildschirm erlauben
         Beim Start öffnen
-        Lade v{version}… {pct}%
-        Überprüfe Update…
-        Installiere & starte neu…
-        Aktuell
-        TailRemote {version} ist die neueste Version.
-        OK
+
         Für KI kopieren
         Kopiert · In KI einfügen
         Aufwecken
@@ -524,8 +486,7 @@ extension AppLanguage {
         {name} · Indisponible
         Ouvrir TailRemote…
         Se connecter à Tailscale
-        Rechercher des mises à jour…
-        Mise à jour disponible (v{version})…
+
         Quitter TailRemote
         {count} connecté(s)
         Prêt
@@ -567,12 +528,7 @@ extension AppLanguage {
         Déverrouillage distant
         Autoriser la saisie du mot de passe sur l’écran verrouillé
         Ouvrir au démarrage
-        Téléchargement v{version}… {pct}%
-        Vérification…
-        Installation et redémarrage…
-        À jour
-        TailRemote {version} est la dernière version disponible.
-        OK
+
         Copier pour l’IA
         Copié · Coller dans l’IA
         Réveiller
@@ -593,8 +549,7 @@ extension AppLanguage {
         {name} · No disponible
         Abrir TailRemote…
         Conectar a Tailscale
-        Buscar actualizaciones…
-        Actualización disponible (v{version})…
+
         Salir de TailRemote
         {count} conectado(s)
         Listo
@@ -636,12 +591,7 @@ extension AppLanguage {
         Desbloqueo remoto
         Permitir escribir la contraseña en la pantalla bloqueada de macOS
         Iniciar al encender
-        Descargando v{version}… {pct}%
-        Verificando actualización…
-        Instalando y reiniciando…
-        Estás al día
-        TailRemote {version} es la versión más reciente.
-        Aceptar
+
         Copiar para IA
         Copiado · Pegar en IA
         Despertar
@@ -662,8 +612,7 @@ extension AppLanguage {
         {name} · Indisponível
         Abrir TailRemote…
         Conectar ao Tailscale
-        Verificar atualizações…
-        Atualização disponível (v{version})…
+
         Sair do TailRemote
         {count} conectado(s)
         Pronto
@@ -705,12 +654,6 @@ extension AppLanguage {
         Desbloqueio remoto
         Permitir digitar sua senha na tela bloqueada do macOS
         Iniciar com o sistema
-        Baixando v{version}… {pct}%
-        Verificando atualização…
-        Instalando e reiniciando…
-        Você está atualizado
-        TailRemote {version} já é a versão mais recente.
-        OK
         Copiar para IA
         Copiado · Colar na IA
         Acordar

@@ -261,6 +261,7 @@ final class HostController {
             "privacy": privacyPayload(),
             "version": appVersion,
             "codecs": media.supportedCodecs, "localSettings": req.local,
+            "directAccess": req.direct,
             "direct": directStatusPayload(includeToken: req.local),
             "lan": localLANs.map(\.dictionary)
         ]

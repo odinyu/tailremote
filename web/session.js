@@ -16,7 +16,8 @@ import {
 
 const AUTO_RECONNECT_DELAYS = [250, 500, 1000, 2000, 3500, 5000];
 const AUTO_RECONNECT_STEADY_DELAY_MS = 5000;
-const AUTO_RECONNECT_MAX_MS = 120000;
+const AUTO_RECONNECT_TAILNET_MAX_MS = 60000;
+const AUTO_RECONNECT_DIRECT_MAX_MS = 120000;
 const ALLOWED_CURSOR_SHAPES = new Set([
   'default', 'text', 'pointer', 'ew-resize', 'ns-resize', 'nwse-resize',
   'nesw-resize', 'move', 'wait', 'progress', 'crosshair', 'not-allowed', 'grab', 'grabbing',
@@ -230,26 +231,37 @@ export function initSession({
     }
   }
 
-  function scheduleAutoReconnect(fallbackMessage) {
+  function scheduleAutoReconnect(fallbackMessage, error = null) {
     if (suppressAutoReconnect || !getDisplay()) return false;
     clearTimeout(autoReconnectTimer);
     autoReconnectTimer = null;
     clearTimeout(disconnectTimer);
     disconnectTimer = null;
+
     if (document.visibilityState !== 'visible') {
       pendingReconnect = true;
       return true;
     }
     const now = Date.now();
     if (!autoReconnectStartedAt) autoReconnectStartedAt = now;
-    const delay = autoReconnectAttempts < AUTO_RECONNECT_DELAYS.length
-      ? AUTO_RECONNECT_DELAYS[autoReconnectAttempts]
-      : AUTO_RECONNECT_STEADY_DELAY_MS;
-    if (autoReconnectAttempts > 0 && (now - autoReconnectStartedAt) + delay > AUTO_RECONNECT_MAX_MS) {
+    const directAccess = Boolean(getHost()?.directAccess);
+    let delay;
+    if (autoReconnectAttempts < AUTO_RECONNECT_DELAYS.length) {
+      delay = AUTO_RECONNECT_DELAYS[autoReconnectAttempts];
+    } else if (directAccess) {
+      delay = AUTO_RECONNECT_STEADY_DELAY_MS;
+    } else {
+      delay = Math.min(
+        AUTO_RECONNECT_TAILNET_MAX_MS,
+        AUTO_RECONNECT_STEADY_DELAY_MS * 2 ** Math.min(autoReconnectAttempts - AUTO_RECONNECT_DELAYS.length, 4)
+      );
+    }
+    if (directAccess && autoReconnectAttempts > 0 &&
+        (now - autoReconnectStartedAt) + delay > AUTO_RECONNECT_DIRECT_MAX_MS) {
       clearAutoReconnect(true);
-      showConnection(t('conn.lost'), true, {
+      showConnection(t('conn.directUnreachable'), true, {
         context: 'Web Viewer reconnect',
-        error: fallbackMessage || 'Auto-reconnect exhausted',
+        error: fallbackMessage || 'Direct connection unavailable',
       });
       return false;
     }
@@ -691,7 +703,7 @@ export function initSession({
           context: 'WebRTC signaling',
           error: error.message || `HTTP ${error.status}`,
         });
-      } else if (!scheduleAutoReconnect(error.message)) {
+      } else if (!scheduleAutoReconnect(error.message, error)) {
         showConnection(t('conn.failed'), true, {
           context: 'WebRTC signaling',
           error: error.message || String(error),

@@ -46,6 +46,7 @@
   "conn.activeOtherTab": "此顯示器已在另一個分頁中開啟。",
   "conn.directionSwitched": "控制權已切換至對方桌面。",
   "conn.lost": "連線已中斷。",
+  "conn.directUnreachable": "區域網路位址可能已變更，請使用主機提供的全新連結或 QR code。",
   "conn.reverseControl": "{name} 正在控制此裝置。切換將中斷其與本機的遠端桌面工作階段。",
   "conn.kept": "已保留現有連線。",
   "toolbar.aria": "桌面控制列",

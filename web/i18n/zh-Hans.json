@@ -46,6 +46,7 @@
   "conn.activeOtherTab": "此显示器已在另一个标签页中打开。",
   "conn.directionSwitched": "控制权已切换至对方桌面。",
   "conn.lost": "连接已断开。",
+  "conn.directUnreachable": "局域网地址可能已变化，请使用宿主提供的全新链接或二维码。",
   "conn.reverseControl": "{name} 正在控制此设备。切换将断开其与本机的远程桌面会话。",
   "conn.kept": "已保留现有连接。",
   "toolbar.aria": "桌面控制栏",

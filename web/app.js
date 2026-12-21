@@ -336,10 +336,14 @@ function startViewer() {
         location.pathname.split('/')[1] === 'display'
           ? decodeURIComponent(location.pathname.split('/')[2] || '')
           : null;
-      const id = routeID ?? localStorage.getItem('tailremote.lastDisplay');
-      let next = host.displays.find((d) => d.id === id);
+      const primaryDisplay = host.displays.find((d) => d.primary);
+      let next = routeID ? host.displays.find((d) => d.id === routeID) : null;
+      if (!next && !(primaryDisplay && primaryDisplay.isVirtual)) {
+        const id = localStorage.getItem('tailremote.lastDisplay');
+        next = host.displays.find((d) => d.id === id);
+      }
       const fellBackFromRoute = Boolean(routeID && !next);
-      next ??= host.displays.find((d) => d.primary) || host.displays[0];
+      next ??= primaryDisplay || host.displays[0];
       if (!host.screenRecording && host.platform === 'macos')
         throw new Error(t('conn.needScreenPerm'));
       if (!next) {
@@ -367,7 +371,7 @@ function startViewer() {
     if (!isSelectionCurrent(generation)) return;
     await viewerHzReady;
     if (!isSelectionCurrent(generation)) return;
-    if (next.isVirtual && matchViewer && !phoneViewer) {
+    if (next.isVirtual && !next.primary && matchViewer && !phoneViewer) {
       const isWin = host.platform === 'windows';
       const target = viewerMatchTarget(host.platform);
       const curW = isWin ? (next.pixelWidth || next.width) : next.width;

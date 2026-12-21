@@ -96,6 +96,13 @@ extension AppLanguage {
     time.minAgo
     time.hourAgo
     time.dayAgo
+    headless.section
+    headless.title
+    headless.toggle
+    headless.resolution
+    headless.help
+    headless.on
+    headless.working
     """
 
     private static let rawTables: [(String, String)] = [
@@ -161,6 +168,13 @@ extension AppLanguage {
         {n}m ago
         {n}h ago
         {n}d ago
+        Display mode
+        Virtual main display
+        Use virtual display as main display
+        Resolution
+        Creates a virtual display and makes it the main display. Turn off this monitor and keep using this Mac remotely.
+        Virtual display is now the main display. You can turn off this monitor; remote connections open it automatically.
+        Switching display…
         """),
         ("zh-Hans", """
         TailRemote · 仅本地
@@ -224,6 +238,13 @@ extension AppLanguage {
         {n} 分钟前
         {n} 小时前
         {n} 天前
+        显示模式
+        虚拟主显示器
+        将虚拟显示器设为主显示器
+        分辨率
+        创建虚拟显示器并设为主显示器。关闭本机显示器后，仍可通过远端继续使用。
+        虚拟显示器已设为主显示器。现在可以关闭本机显示器电源，远端连入会自动采集它。
+        正在切换显示…
         """),
         ("zh-Hant", """
         TailRemote · 僅本機
@@ -287,6 +308,13 @@ extension AppLanguage {
         {n} 分鐘前
         {n} 小時前
         {n} 天前
+        顯示模式
+        虛擬主顯示器
+        將虛擬顯示器設為主顯示器
+        解析度
+        建立虛擬顯示器並設為主顯示器。關閉本機顯示器後，仍可透過遠端繼續使用。
+        虛擬顯示器已設為主顯示器。現在可以關閉本機顯示器電源，遠端連入會自動擷取它。
+        正在切換顯示…
         """),
         ("ja", """
         TailRemote · ローカル
@@ -350,6 +378,13 @@ extension AppLanguage {
         {n}分前
         {n}時間前
         {n}日前
+        ディスプレイモード
+        仮想メインディスプレイ
+        仮想ディスプレイをメインディスプレイとして使用
+        解像度
+        仮想ディスプレイを作成し、メインディスプレイに設定します。このディスプレイをオフにしても、リモートでこの Mac を使い続けられます。
+        仮想ディスプレイがメインディスプレイになりました。ディスプレイの電源をオフにできます。リモート接続は自動的にこの画面を表示します。
+        ディスプレイを切り替えています…
         """),
         ("ko", """
         TailRemote · 로컬
@@ -413,6 +448,13 @@ extension AppLanguage {
         {n}분 전
         {n}시간 전
         {n}일 전
+        디스플레이 모드
+        가상 주 디스플레이
+        가상 디스플레이를 주 디스플레이로 사용
+        해상도
+        가상 디스플레이를 만들고 주 디스플레이로 설정합니다. 이 디스플레이를 끄고도 이 Mac을 원격으로 계속 사용할 수 있습니다.
+        가상 디스플레이가 주 디스플레이로 설정되었습니다. 이제 디스플레이 전원을 끌 수 있으며, 원격 연결 시 자동으로 이 화면을 표시합니다.
+        디스플레이 전환 중…
         """),
         ("de", """
         TailRemote · Lokal
@@ -476,6 +518,13 @@ extension AppLanguage {
         vor {n} Min.
         vor {n} Std.
         vor {n} T.
+        Anzeigemodus
+        Virtueller Hauptbildschirm
+        Virtuellen Bildschirm als Hauptbildschirm verwenden
+        Auflösung
+        Erstellt einen virtuellen Bildschirm und macht ihn zum Hauptbildschirm. Schalte diesen Monitor aus und nutze diesen Mac weiter per Fernzugriff.
+        Der virtuelle Bildschirm ist jetzt der Hauptbildschirm. Du kannst diesen Monitor ausschalten; Remoteverbindungen öffnen ihn automatisch.
+        Bildschirm wird umgeschaltet…
         """),
         ("fr", """
         TailRemote · Local
@@ -539,6 +588,13 @@ extension AppLanguage {
         il y a {n} min
         il y a {n} h
         il y a {n} j
+        Mode d’affichage
+        Écran principal virtuel
+        Utiliser l’écran virtuel comme écran principal
+        Résolution
+        Crée un écran virtuel et le définit comme écran principal. Éteignez cet écran et continuez à utiliser ce Mac à distance.
+        L’écran virtuel est maintenant l’écran principal. Vous pouvez éteindre cet écran ; les connexions à distance l’ouvrent automatiquement.
+        Changement d’écran…
         """),
         ("es", """
         TailRemote · Local
@@ -602,6 +658,13 @@ extension AppLanguage {
         hace {n} min
         hace {n} h
         hace {n} d
+        Modo de pantalla
+        Pantalla principal virtual
+        Usar la pantalla virtual como pantalla principal
+        Resolución
+        Crea una pantalla virtual y la convierte en la pantalla principal. Apaga este monitor y sigue usando este Mac en remoto.
+        La pantalla virtual ya es la pantalla principal. Puedes apagar este monitor; las conexiones remotas la abrirán automáticamente.
+        Cambiando de pantalla…
         """),
         ("pt", """
         TailRemote · Local
@@ -664,6 +727,13 @@ extension AppLanguage {
         há {n} min
         há {n} h
         há {n} d
+        Modo de tela
+        Tela principal virtual
+        Usar a tela virtual como tela principal
+        Resolução
+        Cria uma tela virtual e a define como tela principal. Desligue este monitor e continue usando este Mac remotamente.
+        A tela virtual agora é a tela principal. Você pode desligar este monitor; as conexões remotas abrem essa tela automaticamente.
+        Trocando de tela…
         """),
     ]
 }

@@ -25,6 +25,8 @@ final class PlatformDisplays {
 
     private struct Settings {
         var virtualDisplay: VirtualSpec?
+        var virtualIsMain = false
+        var physicalArrangement: [String: [Int]]?
         var originalModes: [String: PlatformDisplayMode]?
         var appliedModes: [String: PlatformDisplayMode]?
 
@@ -33,6 +35,18 @@ final class PlatformDisplays {
         init(dictionary dict: [String: Any]) {
             if let v = dict["virtualDisplay"] as? [String: Any] {
                 virtualDisplay = VirtualSpec(dictionary: v)
+            }
+            virtualIsMain = JSONObject.bool(dict, "virtualIsMain") ?? false
+            if let raw = dict["physicalArrangement"] as? [String: Any] {
+                var map: [String: [Int]] = [:]
+                for (key, value) in raw {
+                    if let pair = value as? [Any], pair.count == 2,
+                       let x = (pair[0] as? NSNumber)?.intValue,
+                       let y = (pair[1] as? NSNumber)?.intValue {
+                        map[key] = [x, y]
+                    }
+                }
+                physicalArrangement = map
             }
             if let orig = dict["originalModes"] as? [String: Any] {
                 var map: [String: PlatformDisplayMode] = [:]
@@ -89,6 +103,9 @@ final class PlatformDisplays {
             let normalized = Self.normalizedVirtualLogicalSize(width: saved.width, height: saved.height, hiDPI: saved.hiDPI)
             let spec = normalized.map { VirtualSpec(width: $0.width, height: $0.height, hiDPI: saved.hiDPI) } ?? saved
             try await apply(spec)
+            if settings.virtualIsMain, let id = monitor?.displayID, CGMainDisplayID() != id {
+                try setMain(id)
+            }
         }
     }
 
@@ -108,12 +125,149 @@ final class PlatformDisplays {
 
     func removeVirtual() throws {
         guard !configuringVirtual else { throw PlatformError("A virtual display change is in progress.", status: 409) }
+        if let id = monitor?.displayID, CGMainDisplayID() == id {
+            try switchMainAwayFromVirtual()
+        }
         var next = settings
         next.virtualDisplay = nil
+        next.virtualIsMain = false
+        next.physicalArrangement = nil
         next.originalModes?["virtual"] = nil
         next.appliedModes?["virtual"] = nil
         try save(next)
         monitor = nil
+    }
+
+    var isVirtualMain: Bool {
+        guard let id = monitor?.displayID else { return false }
+        return CGMainDisplayID() == id
+    }
+
+    func setMain(_ id: CGDirectDisplayID) throws {
+        guard onlineDisplays().contains(id) else {
+            throw PlatformError("This display is unavailable.", status: 404)
+        }
+        let virtual = id == monitor?.displayID
+        let changing = CGMainDisplayID() != id
+        let needsSnapshot = virtual && changing && (settings.physicalArrangement?.isEmpty ?? true)
+        let snapshot = needsSnapshot ? arrangementSnapshot() : nil
+        if changing {
+            try configureMain(id)
+        }
+        var next = settings
+        if virtual {
+            next.virtualIsMain = true
+            if let snapshot, !snapshot.isEmpty { next.physicalArrangement = snapshot }
+        } else {
+            next.virtualIsMain = false
+            next.physicalArrangement = nil
+        }
+        try save(next)
+    }
+
+    private func arrangementSnapshot() -> [String: [Int]] {
+        var map: [String: [Int]] = [:]
+        for id in physicalDisplays() {
+            guard let key = stableID(id) else { continue }
+            let origin = CGDisplayBounds(id).origin
+            map[key] = [Int(origin.x.rounded()), Int(origin.y.rounded())]
+        }
+        return map
+    }
+
+    private func physicalDisplays() -> [CGDirectDisplayID] {
+        onlineDisplays().filter {
+            $0 != monitor?.displayID && CGDisplayMirrorsDisplay($0) == kCGNullDirectDisplay
+        }
+    }
+
+    private func configureMain(_ id: CGDirectDisplayID) throws {
+        if CGDisplayMirrorsDisplay(id) != kCGNullDirectDisplay {
+            throw PlatformError("Turn off mirroring for this display first.", status: 409)
+        }
+        if id != monitor?.displayID, settings.virtualIsMain,
+           let saved = settings.physicalArrangement,
+           let key = stableID(id), saved[key] == [0, 0],
+           try restoreSavedArrangement(target: id, saved: saved) {
+            return
+        }
+        try shiftMain(to: id)
+    }
+
+    private func restoreSavedArrangement(target: CGDirectDisplayID, saved: [String: [Int]]) throws -> Bool {
+        let virtualID = monitor?.displayID
+        var placements: [(CGDirectDisplayID, Int, Int)] = []
+        for (key, position) in saved {
+            guard let pid = resolve(key), pid != virtualID, onlineDisplays().contains(pid) else { return false }
+            placements.append((pid, position[0], position[1]))
+        }
+        guard placements.contains(where: { $0.0 == target }) else { return false }
+        var placed = Set(placements.map(\.0))
+        var maxX = placements.reduce(CGFloat.nan) { current, item in
+            let right = CGFloat(item.1) + CGDisplayBounds(item.0).width
+            return current.isNaN ? right : max(current, right)
+        }
+        for pid in physicalDisplays() where !placed.contains(pid) {
+            let x = Int(maxX.rounded())
+            placements.append((pid, x, 0))
+            placed.insert(pid)
+            maxX += CGDisplayBounds(pid).width
+        }
+        var config: CGDisplayConfigRef?
+        guard CGBeginDisplayConfiguration(&config) == .success else { throw PlatformError("Cannot configure displays.") }
+        for (pid, x, y) in placements {
+            CGConfigureDisplayOrigin(config, pid, Int32(x), Int32(y))
+        }
+        if let virtualID, virtualID != target {
+            CGConfigureDisplayOrigin(config, virtualID, Int32(maxX.rounded()), 0)
+        }
+        let result = CGCompleteDisplayConfiguration(config, .forSession)
+        guard result == .success else {
+            throw PlatformError("Could not restore the display arrangement (\(result.rawValue)).")
+        }
+        guard CGMainDisplayID() == target else {
+            throw PlatformError("macOS did not restore the physical main display.")
+        }
+        return true
+    }
+
+    private func shiftMain(to id: CGDirectDisplayID) throws {
+        let shift = CGDisplayBounds(id).origin
+        var displays = onlineDisplays().filter { CGDisplayMirrorsDisplay($0) == kCGNullDirectDisplay }
+        if !displays.contains(id) { displays.append(id) }
+        var config: CGDisplayConfigRef?
+        guard CGBeginDisplayConfiguration(&config) == .success else { throw PlatformError("Cannot configure displays.") }
+        for display in displays {
+            let bounds = CGDisplayBounds(display)
+            let x = Int32((bounds.minX - shift.x).rounded())
+            let y = Int32((bounds.minY - shift.y).rounded())
+            CGConfigureDisplayOrigin(config, display, x, y)
+        }
+        let result = CGCompleteDisplayConfiguration(config, .forSession)
+        guard result == .success else {
+            throw PlatformError("Could not switch the main display (\(result.rawValue)).")
+        }
+        guard CGMainDisplayID() == id else {
+            throw PlatformError("macOS did not switch the main display.")
+        }
+    }
+
+    private func switchMainAwayFromVirtual() throws {
+        let physical = physicalDisplays()
+        guard !physical.isEmpty else { return }
+        let saved = settings.physicalArrangement ?? [:]
+        var target: CGDirectDisplayID?
+        if let mainKey = saved.first(where: { $0.value == [0, 0] })?.key,
+           let pid = resolve(mainKey), physical.contains(pid) {
+            target = pid
+        }
+        target = target ?? physical.min { CGDisplayBounds($0).origin.x < CGDisplayBounds($1).origin.x }
+        guard let target else { return }
+        if !saved.isEmpty, let key = stableID(target), saved[key] == [0, 0],
+           try restoreSavedArrangement(target: target, saved: saved) {
+            return
+        }
+        try shiftMain(to: target)
     }
 
     @inline(never)
@@ -247,6 +401,9 @@ final class PlatformDisplays {
     private func save(_ next: Settings) throws {
         var root = SettingsStore.readDictionary(from: file)
         root["virtualDisplay"] = next.virtualDisplay?.dictionary
+        let virtualMainFlag: Bool? = next.virtualIsMain ? true : nil
+        root["virtualIsMain"] = virtualMainFlag
+        root["physicalArrangement"] = next.physicalArrangement
         root["originalModes"] = next.originalModes?.mapValues(\.dictionary)
         root["appliedModes"] = next.appliedModes?.mapValues(\.dictionary)
         try SettingsStore.writeDictionary(root, to: file)

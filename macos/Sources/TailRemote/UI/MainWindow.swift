@@ -33,6 +33,17 @@ final class HubViewController: NSViewController {
     let tailscaleCard = TailscaleShareCard()
     let directCard = DirectShareCard()
 
+    // Headless display section
+    private let headlessSectionTitleLabel = HubTheme.makeLabel("", size: 12, weight: .semibold, color: .secondaryLabelColor)
+    private let headlessCard = HubTheme.makeCard(cornerRadius: 14, hasShadow: true)
+    private let headlessTitleLabel = HubTheme.makeLabel("", size: 14, weight: .semibold)
+    private let headlessHintLabel = HubTheme.makeLabel("", size: 12.5, color: .secondaryLabelColor, singleLine: false)
+    private let headlessSwitch = NSSwitch()
+    private let headlessResolutionTitleLabel = HubTheme.makeLabel("", size: 12.5, color: .secondaryLabelColor)
+    private let headlessResolutionPicker = HubActionControl()
+    private let headlessResolutionPickerLabel = HubTheme.makeLabel("", size: 12.5, weight: .medium)
+    private let headlessResolutionChevron = HubTheme.makeSymbolView("chevron.up.down", size: 10, weight: .semibold, tint: .secondaryLabelColor)
+
     // Devices section
     private let devicesTitleLabel = HubTheme.makeLabel("", size: 12, weight: .semibold, color: .secondaryLabelColor)
     private let devicesSpinner = NSProgressIndicator()
@@ -144,7 +155,7 @@ final class HubViewController: NSViewController {
         scrollView.documentView = documentView
         documentView.addSubview(bodyStack)
         documentView.widthAnchor.constraint(equalTo: scrollView.contentView.widthAnchor).isActive = true
-        bodyStack.pinEdges(to: documentView, top: 10, leading: 18, bottom: 18, trailing: 18)
+        bodyStack.pinEdges(to: documentView, top: 10, leading: 16, bottom: 18, trailing: 16)
 
         // Share section
         permissionsBanner = PermissionsBanner { [weak self] kind in self?.model.requestPermission(kind) }
@@ -154,6 +165,79 @@ final class HubViewController: NSViewController {
 
         let shareSection = HubTheme.makeStack([shareTitleLabel, permissionsBanner.view, shareCard], orientation: .vertical, alignment: .width, spacing: 9)
         bodyStack.addArrangedSubview(shareSection)
+
+        // Headless display section
+        headlessSwitch.controlSize = .small
+        headlessSwitch.translatesAutoresizingMaskIntoConstraints = false
+        headlessSwitch.target = self
+        headlessSwitch.action = #selector(toggleHeadless(_:))
+        headlessSwitch.setContentHuggingPriority(.required, for: .horizontal)
+        headlessTitleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let headlessHeader = HubTheme.makeStack(
+            [headlessTitleLabel, HubTheme.makeSpacer(minWidth: 8), headlessSwitch],
+            orientation: .horizontal,
+            alignment: .centerY,
+            spacing: 10
+        )
+        headlessHintLabel.preferredMaxLayoutWidth = 420
+        headlessHintLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+        headlessResolutionPicker.wantsLayer = true
+        headlessResolutionPicker.translatesAutoresizingMaskIntoConstraints = false
+        headlessResolutionPicker.tracksHover = true
+        headlessResolutionPicker.customAccessibilityRole = .popUpButton
+        headlessResolutionPicker.layer?.cornerRadius = 8
+        headlessResolutionPicker.layer?.cornerCurve = .continuous
+        headlessResolutionPicker.layer?.borderWidth = 1
+        headlessResolutionPicker.focusRingCornerRadius = 8
+        headlessResolutionPickerLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        headlessResolutionChevron.setContentHuggingPriority(.required, for: .horizontal)
+        let pickerStack = HubTheme.makeStack(
+            [headlessResolutionPickerLabel, headlessResolutionChevron],
+            orientation: .horizontal,
+            alignment: .centerY,
+            spacing: 6
+        )
+        headlessResolutionPicker.addSubview(pickerStack)
+        pickerStack.pinEdges(to: headlessResolutionPicker, horizontal: 10, vertical: 0)
+        headlessResolutionPicker.heightAnchor.constraint(equalToConstant: 28).isActive = true
+        headlessResolutionPicker.widthAnchor.constraint(greaterThanOrEqualToConstant: 120).isActive = true
+        headlessResolutionPicker.onAppearance = { ctrl, dark, hovering in
+            guard let layer = ctrl.layer else { return }
+            if dark {
+                layer.backgroundColor = NSColor.white.withAlphaComponent(hovering ? 0.11 : 0.07).cgColor
+                layer.borderColor = NSColor.white.withAlphaComponent(hovering ? 0.22 : 0.14).cgColor
+            } else {
+                let base = NSColor.controlBackgroundColor
+                let bg = hovering ? (base.blended(withFraction: 0.05, of: .labelColor) ?? base) : base
+                layer.backgroundColor = bg.cgColor
+                layer.borderColor = NSColor.labelColor.withAlphaComponent(hovering ? 0.18 : 0.11).cgColor
+            }
+        }
+        headlessResolutionPicker.onClick = { [weak self] in self?.showResolutionMenu() }
+
+        let resolutionRow = HubTheme.makeStack(
+            [headlessResolutionTitleLabel, HubTheme.makeSpacer(minWidth: 8, priority: .init(1)), headlessResolutionPicker],
+            orientation: .horizontal,
+            alignment: .centerY,
+            spacing: 8
+        )
+        let headlessContent = HubTheme.makeStack(
+            [headlessHeader, headlessHintLabel, resolutionRow],
+            orientation: .vertical,
+            alignment: .width,
+            spacing: 10
+        )
+        headlessCard.addSubview(headlessContent)
+        headlessContent.pinEdges(to: headlessCard, inset: 14)
+
+        let headlessSection = HubTheme.makeStack(
+            [headlessSectionTitleLabel, headlessCard],
+            orientation: .vertical,
+            alignment: .width,
+            spacing: 9
+        )
+        bodyStack.addArrangedSubview(headlessSection)
 
         // Devices section
         devicesSpinner.style = .spinning
@@ -298,6 +382,24 @@ final class HubViewController: NSViewController {
                 directCard.update(state: state, lang: lang)
             }
         }
+
+        // Headless display section
+        headlessSectionTitleLabel.stringValue = lang.t("headless.section")
+        headlessTitleLabel.stringValue = lang.t("headless.title")
+        headlessSwitch.state = state.headless ? .on : .off
+        headlessSwitch.isEnabled = !state.headlessBusy
+        let headlessToggleLabel = lang.t("headless.toggle")
+        headlessSwitch.toolTip = headlessToggleLabel
+        headlessSwitch.setAccessibilityLabel(headlessToggleLabel)
+        headlessHintLabel.stringValue = state.headlessBusy
+            ? lang.t("headless.working")
+            : lang.t(state.headless ? "headless.on" : "headless.help")
+        headlessResolutionTitleLabel.stringValue = lang.t("headless.resolution")
+        let resolutionLabel = currentResolutionLabel(state)
+        headlessResolutionPickerLabel.stringValue = resolutionLabel
+        headlessResolutionPicker.customAccessibilityLabel = lang.t("headless.resolution") + ": " + resolutionLabel
+        headlessResolutionPicker.toolTip = resolutionLabel
+        headlessResolutionPicker.isEnabled = !state.headlessBusy
 
         // Devices section
         devicesTitleLabel.stringValue = lang.t("devices.title")
@@ -491,6 +593,55 @@ final class HubViewController: NSViewController {
         ]
         let prefix = map[AppLanguage.shared.resolvedCode] ?? ""
         return URL(string: "https://tailremote.com\(prefix)/docs#troubleshooting")!
+    }
+
+    private func headlessResolutionKey(_ state: HubState) -> String? {
+        if let virtual = state.virtualDisplay {
+            return HeadlessPreset.all.first {
+                $0.width == virtual.width && $0.height == virtual.height && $0.hiDPI == virtual.hiDPI
+            }?.key
+        }
+        return state.headlessResolution
+    }
+
+    private func currentResolutionLabel(_ state: HubState) -> String {
+        if let virtual = state.virtualDisplay {
+            return "\(virtual.width) × \(virtual.height)"
+        }
+        return HeadlessPreset.preset(for: state.headlessResolution).label
+    }
+
+    private func showResolutionMenu() {
+        let state = model.makeState()
+        guard !state.headlessBusy else { return }
+        let menu = NSMenu()
+        let currentKey = headlessResolutionKey(state)
+        if let virtual = state.virtualDisplay, currentKey == nil {
+            let custom = NSMenuItem(title: "\(virtual.width) × \(virtual.height)", action: nil, keyEquivalent: "")
+            custom.state = .on
+            custom.isEnabled = false
+            menu.addItem(custom)
+            menu.addItem(.separator())
+        }
+        for preset in HeadlessPreset.all {
+            let item = NSMenuItem(title: preset.label, action: #selector(headlessResolutionSelected(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = preset.key
+            item.state = preset.key == currentKey ? .on : .off
+            menu.addItem(item)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: headlessResolutionPicker.bounds.maxY + 4), in: headlessResolutionPicker)
+    }
+
+    @objc private func headlessResolutionSelected(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String else { return }
+        model.setHeadlessResolution(key)
+    }
+
+    @objc private func toggleHeadless(_ sender: NSSwitch) {
+        let desired = sender.state == .on
+        render(model.makeState(), force: true)
+        model.setHeadless(desired)
     }
 
     @objc private func toggleRemoteUnlock(_ sender: NSButton) {

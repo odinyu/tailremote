@@ -67,8 +67,8 @@ enum TailRemoteCLI {
           tailremote stop                    Stop the running TailRemote host
           tailremote status                  Show host status, URL, displays, and online peers
           tailremote url                     Print this device's HTTPS remote desktop URL
-          tailremote display add --width W --height H [--hidpi]
-                                             Create a virtual display
+          tailremote display add --width W --height H [--hidpi] [--main]
+                                             Create a virtual display (optionally as main)
           tailremote display remove          Remove the virtual display
           tailremote privacy on|off|status   Blank the local screen during remote sessions
           tailremote direct on [--port N]    Enable Direct Network (LAN / VPN) listener
@@ -188,15 +188,17 @@ enum TailRemoteCLI {
     @inline(never)
     private static func runDisplay(args: [String]) -> Int32 {
         guard let action = args.first else {
-            return failC("Usage: tailremote display add --width W --height H [--hidpi] | remove")
+            return failC("Usage: tailremote display add --width W --height H [--hidpi] [--main] | remove")
         }
         switch action {
         case "add":
             let width = intFlag("--width", in: args) ?? 1920
             let height = intFlag("--height", in: args) ?? 1080
             let hiDPI = args.contains("--hidpi")
+            let makeMain = args.contains("--main")
             let json = "{\"width\":" + String(width) + ",\"height\":" + String(height)
-                + ",\"hiDPI\":" + (hiDPI ? "true" : "false") + "}"
+                + ",\"hiDPI\":" + (hiDPI ? "true" : "false")
+                + ",\"main\":" + (makeMain ? "true" : "false") + "}"
             let result = localRequest(method: "POST", path: "/api/displays", body: Data(json.utf8))
             guard case .response(let code, let data) = result, code == 200,
                   let obj = parseJSON(data) else {
@@ -206,7 +208,7 @@ enum TailRemoteCLI {
             let h = optInt(obj, "height") ?? height
             let pw = optInt(obj, "pixelWidth") ?? w
             let ph = optInt(obj, "pixelHeight") ?? h
-            outKV("Display:  ", dims(w, h) + " (" + dims(pw, ph) + " px)")
+            outKV("Display:  ", dims(w, h) + " (" + dims(pw, ph) + " px)" + (boolVal(obj, "primary") ? " · main" : ""))
             return 0
 
         case "remove":

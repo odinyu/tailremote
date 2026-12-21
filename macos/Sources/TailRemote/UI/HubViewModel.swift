@@ -1,6 +1,36 @@
 import AppKit
 import ServiceManagement
 
+struct HeadlessDisplayInfo: Equatable {
+    let width: Int
+    let height: Int
+    let hiDPI: Bool
+}
+
+struct HeadlessPreset: Equatable {
+    let key: String
+    let width: Int
+    let height: Int
+    let hiDPI: Bool
+
+    var label: String { "\(width) × \(height)" }
+
+    static let defaultKey = "2560x1440"
+
+    static let all: [HeadlessPreset] = [
+        HeadlessPreset(key: "1920x1080", width: 1920, height: 1080, hiDPI: true),
+        HeadlessPreset(key: "1920x1200", width: 1920, height: 1200, hiDPI: true),
+        HeadlessPreset(key: "2560x1440", width: 2560, height: 1440, hiDPI: true),
+        HeadlessPreset(key: "2560x1600", width: 2560, height: 1600, hiDPI: true),
+        HeadlessPreset(key: "3840x2160", width: 3840, height: 2160, hiDPI: true),
+    ]
+
+    static func preset(for key: String) -> HeadlessPreset {
+        all.first { $0.key == key }
+            ?? HeadlessPreset(key: defaultKey, width: 2560, height: 1440, hiDPI: true)
+    }
+}
+
 struct HubState: Equatable {
     enum AICopyTarget: Equatable {
         case tailscale, direct, discovery
@@ -15,6 +45,10 @@ struct HubState: Equatable {
     let accessibility: Bool
     let launchAtLogin: Bool
     let lockScreenAccess: Bool
+    let headless: Bool
+    let headlessBusy: Bool
+    let headlessResolution: String
+    let virtualDisplay: HeadlessDisplayInfo?
     let connections: Int
     let peers: [DesktopPeer]
     let incomingPeerIDs: Set<String>
@@ -88,6 +122,29 @@ final class HubViewModel {
     }
     var lockScreenAccess = false {
         didSet { if lockScreenAccess != oldValue { notifyChange() } }
+    }
+    var headless = false {
+        didSet { if headless != oldValue { notifyChange() } }
+    }
+    var headlessBusy = false {
+        didSet { if headlessBusy != oldValue { notifyChange() } }
+    }
+    var virtualDisplay: HeadlessDisplayInfo? {
+        didSet { if virtualDisplay != oldValue { notifyChange() } }
+    }
+    var headlessResolution: String = (UserDefaults.standard.string(forKey: "HeadlessResolution") ?? HeadlessPreset.defaultKey) {
+        didSet {
+            if headlessResolution != oldValue {
+                #if !TAILREMOTE_RELEASE_APP || TAILREMOTE_UI_TEST
+                if !UITestHarness.isEnabled(CommandLine.arguments) {
+                    UserDefaults.standard.set(headlessResolution, forKey: "HeadlessResolution")
+                }
+                #else
+                UserDefaults.standard.set(headlessResolution, forKey: "HeadlessResolution")
+                #endif
+                notifyChange()
+            }
+        }
     }
     var connections = 0 {
         didSet { if connections != oldValue { notifyChange() } }
@@ -222,6 +279,10 @@ final class HubViewModel {
             accessibility: accessibility,
             launchAtLogin: launchAtLogin,
             lockScreenAccess: lockScreenAccess,
+            headless: headless,
+            headlessBusy: headlessBusy,
+            headlessResolution: headlessResolution,
+            virtualDisplay: virtualDisplay,
             connections: connections,
             peers: peers,
             incomingPeerIDs: incoming,
@@ -274,6 +335,20 @@ final class HubViewModel {
             accessibility = perms["control"] ?? false
             launchAtLogin = SMAppService.mainApp.status == .enabled
             lockScreenAccess = PrivilegedDaemonService.isEnabled
+            let rows = host.displays.list()
+            if let row = rows.first(where: { $0["isVirtual"] as? Bool == true }),
+               let width = row["width"] as? Int,
+               let height = row["height"] as? Int,
+               let pixelWidth = row["pixelWidth"] as? Int {
+                virtualDisplay = HeadlessDisplayInfo(width: width, height: height, hiDPI: pixelWidth > width)
+                headless = row["primary"] as? Bool == true
+            } else {
+                virtualDisplay = nil
+                headless = false
+            }
+            if !HeadlessPreset.all.contains(where: { $0.key == headlessResolution }) {
+                headlessResolution = HeadlessPreset.defaultKey
+            }
             connections = host.media.sessionCount
             if !directInFlight {
                 directEnabled = host.directConfig.enabled
@@ -528,6 +603,44 @@ final class HubViewModel {
             } catch {
                 NSLog("TailRemote login item: %@", error.localizedDescription)
             }
+            self.refreshLocal()
+        }
+    }
+
+    func setHeadless(_ enabled: Bool) {
+        guard !headlessBusy else { return }
+        let preset = HeadlessPreset.preset(for: headlessResolution)
+        let spec = virtualDisplay
+            ?? HeadlessDisplayInfo(width: preset.width, height: preset.height, hiDPI: preset.hiDPI)
+        headlessBusy = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                try await self.host.setHeadless(enabled, width: spec.width, height: spec.height, hiDPI: spec.hiDPI)
+            } catch {
+                self.host.displayError = error.localizedDescription
+            }
+            self.headlessBusy = false
+            self.refreshLocal()
+        }
+    }
+
+    func setHeadlessResolution(_ key: String) {
+        guard !headlessBusy, HeadlessPreset.all.contains(where: { $0.key == key }) else { return }
+        let previous = headlessResolution
+        headlessResolution = key
+        guard virtualDisplay != nil else { return }
+        let preset = HeadlessPreset.preset(for: key)
+        headlessBusy = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                try await self.host.resizeVirtual(width: preset.width, height: preset.height, hiDPI: preset.hiDPI)
+            } catch {
+                self.host.displayError = error.localizedDescription
+                self.headlessResolution = previous
+            }
+            self.headlessBusy = false
             self.refreshLocal()
         }
     }

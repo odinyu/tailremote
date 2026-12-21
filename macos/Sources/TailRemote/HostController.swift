@@ -258,6 +258,7 @@ final class HostController {
             "launchAtLogin": SMAppService.mainApp.status == .enabled,
             "connections": media.sessionCount, "sessions": sessions,
             "displays": displays.list(),
+            "headless": displays.isVirtualMain,
             "privacy": privacyPayload(),
             "version": appVersion,
             "codecs": media.supportedCodecs, "localSettings": req.local,
@@ -551,12 +552,56 @@ final class HostController {
               let hiDPI = JSONObject.bool(v, "hiDPI") else {
             throw PlatformError("Supply width, height and hiDPI.", status: 400)
         }
+        let makeMain = try JSONObject.optBool(v, "main") == true
         try await displays.setVirtual(width: width, height: height, hiDPI: hiDPI)
+        if makeMain {
+            guard let virtualID = displays.resolve("virtual") else {
+                throw PlatformError("The virtual display is unavailable.", status: 500)
+            }
+            try displays.setMain(virtualID)
+        }
         displayError = nil
         guard let id = displays.resolve("virtual"), let row = displays.row(id) else {
             throw PlatformError("The virtual display is unavailable.", status: 500)
         }
         return row
+    }
+
+    @inline(never)
+    private func handleDisplayMainPost(_ req: HostRequest) throws -> Any {
+        let path = req.path.split(separator: "/")
+        guard path.count == 4, let id = displays.resolve(String(path[2])) else {
+            throw PlatformError("This display is unavailable.", status: 404)
+        }
+        try displays.setMain(id)
+        displayError = nil
+        guard let row = displays.row(id) else {
+            throw PlatformError("This display is unavailable.", status: 404)
+        }
+        return row
+    }
+
+    func setHeadless(_ enabled: Bool, width: Int, height: Int, hiDPI: Bool) async throws {
+        if enabled {
+            if displays.resolve("virtual") == nil {
+                try await displays.setVirtual(width: width, height: height, hiDPI: hiDPI)
+            }
+            guard let virtualID = displays.resolve("virtual") else {
+                throw PlatformError("The virtual display is unavailable.", status: 500)
+            }
+            try displays.setMain(virtualID)
+        } else {
+            try displays.removeVirtual()
+        }
+        displayError = nil
+    }
+
+    func resizeVirtual(width: Int, height: Int, hiDPI: Bool) async throws {
+        try await displays.setVirtual(width: width, height: height, hiDPI: hiDPI)
+        if displays.isVirtualMain, let virtualID = displays.resolve("virtual"), CGMainDisplayID() != virtualID {
+            try displays.setMain(virtualID)
+        }
+        displayError = nil
     }
 
     @inline(never)
@@ -616,6 +661,8 @@ final class HostController {
                 response = try await handleDisplaysPost(req)
             case ("POST", let p) where p.hasPrefix("/api/displays/") && p.hasSuffix("/mode"):
                 response = try await handleDisplayModePost(req)
+            case ("POST", let p) where p.hasPrefix("/api/displays/") && p.hasSuffix("/main"):
+                response = try handleDisplayMainPost(req)
             default:
                 throw PlatformError("Unknown endpoint.", status: 404)
             }

@@ -366,7 +366,6 @@ export function initOverlay({
   }
 
   showConnection = (title, failed = false, aiDiag = null) => {
-    if (hostUpdating) return;
     $('connectionSub').hidden = true;
     clearConnectOverlay();
     $('connection').hidden = false;
@@ -409,7 +408,7 @@ export function initOverlay({
   startSlowConnectDiag = (session) => {
     clearSlowConnect();
     const updateDiag = async () => {
-      if (hostUpdating || getCurrent() !== session || $('connection').hidden || $('connection').classList.contains('failed')) {
+      if (getCurrent() !== session || $('connection').hidden || $('connection').classList.contains('failed')) {
         clearSlowConnect();
         return;
       }
@@ -418,7 +417,7 @@ export function initOverlay({
       const pkts = diag?.packetsReceived || 0;
       const decoded = diag?.framesDecoded || 0;
       const codecMime = diag?.codec || '';
-      if (hostUpdating || getCurrent() !== session || $('connection').hidden || $('connection').classList.contains('failed')) return;
+      if (getCurrent() !== session || $('connection').hidden || $('connection').classList.contains('failed')) return;
       const sub = $('connectionSub');
       if (ice !== 'connected' && ice !== 'completed') {
         sub.textContent = t('conn.diagIce');

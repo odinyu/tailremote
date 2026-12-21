@@ -5,11 +5,7 @@ import { t } from './i18n.js';
 import { inputSender } from './input.js';
 import {
   $,
-  clearCompletedUpdateVersion,
   clearSlowConnect,
-  completedUpdateVersion,
-  hostUpdating,
-  receiveHostUpdate,
   resetRemoteCursor,
   resolveSlowConnectActions,
   setTouchCursorShape,
@@ -235,7 +231,7 @@ export function initSession({
   }
 
   function scheduleAutoReconnect(fallbackMessage) {
-    if (hostUpdating || suppressAutoReconnect || !getDisplay()) return false;
+    if (suppressAutoReconnect || !getDisplay()) return false;
     clearTimeout(autoReconnectTimer);
     autoReconnectTimer = null;
     clearTimeout(disconnectTimer);
@@ -262,7 +258,7 @@ export function initSession({
     showConnection(host?.name ? t('conn.connectingTo', { name: host.name }) : t('conn.connecting'), false);
     autoReconnectTimer = setTimeout(() => {
       autoReconnectTimer = null;
-      if (!hostUpdating && !suppressAutoReconnect && getDisplay()) connect();
+      if (!suppressAutoReconnect && getDisplay()) connect();
     }, delay);
     return true;
   }
@@ -355,10 +351,6 @@ export function initSession({
       connectOverlayTimer = setTimeout(() => {
         if (generation === version) showConnection(t('conn.connectingTo', { name: host.name }));
       }, 1500);
-    } else if (completedUpdateVersion) {
-      showConnection(t('update.reconnectingTitle', { version: completedUpdateVersion }));
-      $('connectionSub').textContent = t('update.reconnectingSub');
-      $('connectionSub').hidden = false;
     } else {
       showConnection(t('conn.connectingTo', { name: host.name }));
     }
@@ -401,10 +393,6 @@ export function initSession({
         if (typeof data === 'string' && data.startsWith('{')) {
           try {
             const msg = JSON.parse(data);
-            if (msg?.type === 'host-update-state' && current === session) {
-              receiveHostUpdate(msg.update);
-              return;
-            }
             if (msg?.type === 'direction-switched') {
               directionSwitched();
               return;
@@ -452,17 +440,17 @@ export function initSession({
       };
       const scheduleFirstFrameWatchdog = () => {
         if (firstFrameReady || session.firstFrameTimer || current !== session ||
-            document.visibilityState !== 'visible' || hostUpdating || suppressAutoReconnect) return;
+            document.visibilityState !== 'visible' || suppressAutoReconnect) return;
         session.firstFrameTimer = setTimeout(async () => {
           session.firstFrameTimer = null;
-          if (current !== session || firstFrameReady || document.visibilityState !== 'visible' || hostUpdating || suppressAutoReconnect) return;
+          if (current !== session || firstFrameReady || document.visibilityState !== 'visible' || suppressAutoReconnect) return;
           if (isStreamReady()) {
             markFirstFrameReady();
             ensureVideoPlaying();
             return;
           }
           const diagBefore = await readInboundVideoDiag(pc);
-          if (current !== session || firstFrameReady || document.visibilityState !== 'visible' || hostUpdating || suppressAutoReconnect) return;
+          if (current !== session || firstFrameReady || document.visibilityState !== 'visible' || suppressAutoReconnect) return;
           const keyframeRequested = (!diagBefore || !diagBefore.framesDecoded) &&
             Boolean(session.sendRaw('request-keyframe'));
           if (!keyframeRequested && (!diagBefore || !diagBefore.framesDecoded) && channel.readyState !== 'open') {
@@ -474,14 +462,14 @@ export function initSession({
           const retryWaitMs = 2500 + startupRecoveryAttempts * 2000;
           session.firstFrameTimer = setTimeout(async () => {
             session.firstFrameTimer = null;
-            if (current !== session || firstFrameReady || document.visibilityState !== 'visible' || hostUpdating || suppressAutoReconnect) return;
+            if (current !== session || firstFrameReady || document.visibilityState !== 'visible' || suppressAutoReconnect) return;
             if (isStreamReady()) {
               markFirstFrameReady();
               ensureVideoPlaying();
               return;
             }
             const diagAfter = await readInboundVideoDiag(pc);
-            if (current !== session || firstFrameReady || document.visibilityState !== 'visible' || hostUpdating || suppressAutoReconnect) return;
+            if (current !== session || firstFrameReady || document.visibilityState !== 'visible' || suppressAutoReconnect) return;
             const hostCodecs = Array.isArray(getHost()?.codecs) ? getHost().codecs : [];
             const hostSupportsH264 = hostCodecs.length === 0 || hostCodecs.includes('H264');
             if (hevcTracker.record({
@@ -608,16 +596,16 @@ export function initSession({
         } else if (pc.connectionState === 'disconnected') {
           jb.stop();
           snapshotRtcStats(pc);
-          if (hostUpdating) return;
+
           clearTimeout(disconnectTimer);
           disconnectTimer = setTimeout(() => {
-            if (hostUpdating || current !== session || pc.connectionState !== 'disconnected') return;
+            if (current !== session || pc.connectionState !== 'disconnected') return;
             scheduleAutoReconnect(t('conn.lost'));
           }, 1500);
         } else if (pc.connectionState === 'failed') {
           jb.stop();
           snapshotRtcStats(pc);
-          if (hostUpdating) return;
+
           if (!scheduleAutoReconnect(t('conn.lost'))) {
             video.pause();
             video.srcObject = null;
@@ -717,13 +705,8 @@ export function initSession({
   window.addEventListener('keydown', unlockAutoplayAudio, { capture: true, passive: true });
 
   video.onplaying = () => {
-    if (hostUpdating) return;
     current?.onFirstFrame?.();
     clearAutoReconnect(true);
-    if (completedUpdateVersion !== null) {
-      getTransfer().showToast(t('update.completedToast', { version: completedUpdateVersion }), 5000);
-      clearCompletedUpdateVersion();
-    }
     clearTimeout(connectOverlayTimer);
     clearSlowConnect();
     $('connection').hidden = true;
@@ -733,7 +716,7 @@ export function initSession({
   };
 
   const recoverConnection = (event) => {
-    if (document.visibilityState !== 'visible' || hostUpdating || suppressAutoReconnect || !getDisplay()) return;
+    if (document.visibilityState !== 'visible' || suppressAutoReconnect || !getDisplay()) return;
     const state = current?.pc?.connectionState;
     if (pendingReconnect || !current || state === 'disconnected' || state === 'failed' || state === 'closed') {
       clearAutoReconnect(true);
@@ -772,7 +755,7 @@ export function initSession({
         readInboundVideoDiag(session.pc).then((before) => {
           if (before?.framesDecoded == null || current !== session) return;
           foregroundWatchdog = setTimeout(async () => {
-            if (current !== session || document.visibilityState !== 'visible' || hostUpdating || suppressAutoReconnect) return;
+            if (current !== session || document.visibilityState !== 'visible' || suppressAutoReconnect) return;
             const after = await readInboundVideoDiag(session.pc);
             if (current !== session || document.visibilityState !== 'visible') return;
             if (after?.framesDecoded != null && after.framesDecoded <= before.framesDecoded) {

@@ -100,6 +100,8 @@ export function displayModeControls(content, id, onChange, initialHost) {
   const modeActions = box.querySelector('.modeActions');
   const virtual = box.querySelector('[data-virtual]');
   const message = box.querySelector('[data-message]');
+  const resolutionField = box.querySelector('[data-resolution-field]');
+  const resolutionSelect = box.querySelector('[data-resolution]');
   const path = '/api/displays/' + encodeURIComponent(id) + '/mode';
   const controller = new AbortController();
   const active = () => !controller.signal.aborted && box.isConnected;
@@ -108,6 +110,8 @@ export function displayModeControls(content, id, onChange, initialHost) {
   let hasVirtual = Boolean(initialHost?.displays?.some((item) => item.isVirtual));
   let customScale;
   let fallbackVirtual = false;
+  let resolutionOptions = [];
+  let resolutionSignature = '';
   const hostScale = () => (display && display.pixelWidth / display.width >= 1.5 ? '2' : '1');
   const matchScale = () => customScale ?? (window.devicePixelRatio >= 1.5 ? '2' : '1');
   const target = (hiDPI = matchScale() === '2') => viewerMatchTarget('macos', { hiDPI });
@@ -133,6 +137,28 @@ export function displayModeControls(content, id, onChange, initialHost) {
     note.hidden = dpr === 1 || dpr === 2;
     syncScaleButtons();
     if (!display) return;
+    const modes = !display.isVirtual && Array.isArray(display.modes) ? display.modes : [];
+    if (resolutionField && resolutionSelect) {
+      const signature = modes.map(([w, h, s]) => `${w}x${h}@${s}`).join(',');
+      if (signature !== resolutionSignature) {
+        resolutionSignature = signature;
+        resolutionOptions = modes
+          .map(([width, height, scale]) => ({ width, height, scale }))
+          .sort((a, b) => (b.width * b.height - a.width * a.height) || (b.scale - a.scale) || (b.width - a.width) || (b.height - a.height));
+        resolutionSelect.replaceChildren(
+          ...resolutionOptions.map(({ width: w, height: h, scale: s }) => {
+            const option = document.createElement('option');
+            option.value = `${w}x${h}@${s}`;
+            option.textContent = `${size(w, h)} · ${s}×`;
+            return option;
+          }),
+        );
+      }
+      resolutionField.hidden = resolutionOptions.length === 0;
+      if (resolutionOptions.length) {
+        resolutionSelect.value = `${display.width}x${display.height}@${hostScale()}`;
+      }
+    }
     const noPhysicalModes = !display.isVirtual && Array.isArray(display.modes) && display.modes.length === 0;
     box.hidden = noPhysicalModes;
     if (noPhysicalModes) return;
@@ -181,7 +207,20 @@ export function displayModeControls(content, id, onChange, initialHost) {
       report(error.message);
     }
   }
-  async function apply(action, nextScale) {
+  if (resolutionSelect) {
+    resolutionSelect.onchange = () => {
+      if (!display) return;
+      const selected = resolutionOptions.find(({ width, height, scale }) =>
+        `${width}x${height}@${scale}` === resolutionSelect.value);
+      if (!selected) return;
+      if (display.width === selected.width && display.height === selected.height && hostScale() === String(selected.scale)) {
+        render();
+        return;
+      }
+      apply('resolution', undefined, { width: selected.width, height: selected.height, hiDPI: selected.scale === 2 });
+    };
+  }
+  async function apply(action, nextScale, resolution) {
     if (!active() || busy) return;
     bumpDisplayModeVersion();
     busy = box.disabled = true;
@@ -201,11 +240,14 @@ export function displayModeControls(content, id, onChange, initialHost) {
           ? { restore: true }
           : action === 'scale'
             ? { width: display.width, height: display.height, hiDPI: nextScale === '2' }
-            : target();
+            : action === 'resolution' && resolution
+              ? resolution
+              : target();
       display = await api(path, 'POST', body);
       bumpDisplayModeVersion();
       if (active()) {
         if (action === 'scale') customScale = nextScale;
+        if (action === 'resolution' && resolution) customScale = resolution.hiDPI ? '2' : '1';
         if (action === 'restore') customScale = undefined;
         render();
       }

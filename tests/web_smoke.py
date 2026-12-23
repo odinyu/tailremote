@@ -404,7 +404,7 @@ def main() -> int:
                     "pixelHeight": 1664,
                     "primary": True,
                     "isVirtual": False,
-                    "modes": [[1280, 832, 2], [1280, 800, 2], [1920, 1080, 1]],
+                    "modes": [[1280, 832, 2], [1280, 800, 2], [1920, 1080, 1], [1920, 1080, 2]],
                 }
             ]
             mode_requests.clear()
@@ -423,6 +423,46 @@ def main() -> int:
             mac_after = read_match_state()
             if mac_after != {"label": "Matched (1280 × 800)", "disabled": True, "dotHidden": True}:
                 raise RuntimeError(f"Notched macOS fullscreen post-match mismatch: {mac_after!r}")
+
+            # macOS host resolution selector lists supported modes and applies a chosen mode.
+            mac_res = cdp.evaluate(
+                """(() => {
+                  const field = document.querySelector('#panel [data-resolution-field]');
+                  const sel = document.querySelector('#panel [data-resolution]');
+                  return {
+                    hidden: field?.hidden,
+                    value: sel?.value,
+                    options: Array.from(sel?.options ?? []).map((o) => [o.value, o.textContent]),
+                  };
+                })()""",
+                session_id,
+            )
+            expected_options = [
+                ["1920x1080@2", "1920 × 1080 · 2×"],
+                ["1920x1080@1", "1920 × 1080 · 1×"],
+                ["1280x832@2", "1280 × 832 · 2×"],
+                ["1280x800@2", "1280 × 800 · 2×"],
+            ]
+            if mac_res != {"hidden": False, "value": "1280x800@2", "options": expected_options}:
+                raise RuntimeError(f"Unexpected macOS resolution selector state: {mac_res!r}")
+            mode_requests.clear()
+            cdp.evaluate(
+                """(() => {
+                  const sel = document.querySelector('#panel [data-resolution]');
+                  sel.value = '1920x1080@1';
+                  sel.dispatchEvent(new Event('change'));
+                })()""",
+                session_id,
+            )
+            wait_until(
+                lambda: len(mode_requests) >= 1 and cdp.evaluate(
+                    "document.querySelector('#panel [data-resolution]')?.value === '1920x1080@1'",
+                    session_id,
+                ),
+                lambda: f"Timed out waiting for macOS resolution mode POST: {mode_requests!r}",
+            )
+            if mode_requests[-1] != ("/api/displays/mac-1/mode", {"width": 1920, "height": 1080, "hiDPI": False}):
+                raise RuntimeError(f"Unexpected macOS resolution mode POST: {mode_requests[-1]!r}")
 
             # 2) Notched MacBook fullscreen against Windows host
             status_state["platform"] = "windows"

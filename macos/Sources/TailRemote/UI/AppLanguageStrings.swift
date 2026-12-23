@@ -85,6 +85,8 @@ extension AppLanguage {
     devices.show
     footer.remoteUnlock
     footer.remoteUnlockHelp
+    footer.privacy
+    footer.privacyHelp
     footer.launchAtLogin
     ai.copy
     ai.copied
@@ -156,6 +158,8 @@ extension AppLanguage {
         Show
         Remote unlock
         Allow typing your password remotely on the macOS Lock Screen
+        Privacy
+        Darken this Mac’s local screen while a remote viewer is connected. The remote view is unaffected.
         Launch at login
 
         Copy for AI
@@ -226,6 +230,8 @@ extension AppLanguage {
         切换
         远程解锁
         允许在 macOS 锁屏界面远程输入密码
+        防窥
+        远端连接时遮挡本机屏幕（本机黑屏）；远端画面不受影响。
         开机自启
 
         复制给 AI 排错
@@ -296,6 +302,8 @@ extension AppLanguage {
         切換
         遠端解鎖
         允許在 macOS 鎖定畫面遠端輸入密碼
+        防窺
+        遠端連線時遮擋本機螢幕（本機黑屏）；遠端畫面不受影響。
         登入時啟動
 
         複製給 AI 排錯
@@ -366,6 +374,8 @@ extension AppLanguage {
         表示
         リモートロック解除
         macOS のロック画面でリモートからパスワード入力を許可
+        プライバシー
+        リモート接続中にこの Mac のローカル画面を暗く覆います。リモート画面には影響しません。
         ログイン時に起動
 
         AI にコピーして診断
@@ -436,6 +446,8 @@ extension AppLanguage {
         전환
         원격 잠금 해제
         macOS 잠금 화면에서 원격으로 암호 입력 허용
+        프라이버시
+        원격 연결 중 이 Mac의 로컬 화면을 가립니다. 원격 화면에는 영향을 주지 않습니다.
         로그인 시 실행
 
         AI에 복사하여 해결
@@ -506,6 +518,8 @@ extension AppLanguage {
         Anzeigen
         Fernentsperrung
         Passworteingabe auf dem macOS-Sperrbildschirm erlauben
+        Privatsphäre
+        Blendet den lokalen Bildschirm dieses Mac während einer Remoteverbindung ab. Die Remote-Ansicht bleibt unverändert.
         Beim Start öffnen
 
         Für KI kopieren
@@ -576,6 +590,8 @@ extension AppLanguage {
         Afficher
         Déverrouillage distant
         Autoriser la saisie du mot de passe sur l’écran verrouillé
+        Confidentialité
+        Masque l’écran local de ce Mac pendant une connexion à distance. La vue distante n’est pas affectée.
         Ouvrir au démarrage
 
         Copier pour l’IA
@@ -646,6 +662,8 @@ extension AppLanguage {
         Mostrar
         Desbloqueo remoto
         Permitir escribir la contraseña en la pantalla bloqueada de macOS
+        Privacidad
+        Cubre la pantalla local de este Mac durante una conexión remota. La vista remota no se ve afectada.
         Iniciar al encender
 
         Copiar para IA
@@ -716,6 +734,8 @@ extension AppLanguage {
         Mostrar
         Desbloqueio remoto
         Permitir digitar sua senha na tela bloqueada do macOS
+        Privacidade
+        Escurece a tela local deste Mac durante uma conexão remota. A visualização remota não é afetada.
         Iniciar com o sistema
         Copiar para IA
         Copiado · Colar na IA

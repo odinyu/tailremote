@@ -9,6 +9,7 @@ import CoreGraphics
 @MainActor
 final class PrivacyShield: NSObject {
     static let shared = PrivacyShield()
+    static let didChangeNotification = Notification.Name("TailRemotePrivacyShieldDidChange")
 
     private static let defaultsKey = "privacyShieldEnabled"
 
@@ -52,6 +53,13 @@ final class PrivacyShield: NSObject {
     }
 
     private func syncWindows() {
+        let before = Set(windows.map { CGWindowID($0.windowNumber) })
+        defer {
+            let after = Set(windows.map { CGWindowID($0.windowNumber) })
+            if before != after {
+                NotificationCenter.default.post(name: Self.didChangeNotification, object: nil)
+            }
+        }
         guard enabled, sessionCount > 0 else {
             hideAll()
             return

@@ -45,6 +45,7 @@ struct HubState: Equatable {
     let accessibility: Bool
     let launchAtLogin: Bool
     let lockScreenAccess: Bool
+    let privacyShieldEnabled: Bool
     let headless: Bool
     let headlessBusy: Bool
     let headlessResolution: String
@@ -122,6 +123,9 @@ final class HubViewModel {
     }
     var lockScreenAccess = false {
         didSet { if lockScreenAccess != oldValue { notifyChange() } }
+    }
+    var privacyShieldEnabled = PrivacyShield.shared.isEnabled {
+        didSet { if privacyShieldEnabled != oldValue { notifyChange() } }
     }
     var headless = false {
         didSet { if headless != oldValue { notifyChange() } }
@@ -221,6 +225,7 @@ final class HubViewModel {
     private var directCopyResetWork: DispatchWorkItem?
     private var peerCopyResetWork: DispatchWorkItem?
     private var aiCopyResetWork: DispatchWorkItem?
+    private var privacyShieldObserver: NSObjectProtocol?
 
     enum ShareTab: Equatable {
         case tailscale, direct
@@ -255,9 +260,22 @@ final class HubViewModel {
         self.onPeersUpdated = onPeersUpdated
         self.readRecent = readRecent
         refreshLocal()
+        privacyShieldObserver = NotificationCenter.default.addObserver(
+            forName: PrivacyShield.didChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.privacyShieldEnabled = PrivacyShield.shared.isEnabled
+            }
+        }
     }
 
     deinit {
+        if let privacyShieldObserver {
+            NotificationCenter.default.removeObserver(privacyShieldObserver)
+        }
         copyResetWork?.cancel()
         directCopyResetWork?.cancel()
         peerCopyResetWork?.cancel()
@@ -279,6 +297,7 @@ final class HubViewModel {
             accessibility: accessibility,
             launchAtLogin: launchAtLogin,
             lockScreenAccess: lockScreenAccess,
+            privacyShieldEnabled: privacyShieldEnabled,
             headless: headless,
             headlessBusy: headlessBusy,
             headlessResolution: headlessResolution,
@@ -335,6 +354,7 @@ final class HubViewModel {
             accessibility = perms["control"] ?? false
             launchAtLogin = SMAppService.mainApp.status == .enabled
             lockScreenAccess = PrivilegedDaemonService.isEnabled
+            privacyShieldEnabled = PrivacyShield.shared.isEnabled
             let rows = host.displays.list()
             if let row = rows.first(where: { $0["isVirtual"] as? Bool == true }),
                let width = row["width"] as? Int,
@@ -643,6 +663,11 @@ final class HubViewModel {
             self.headlessBusy = false
             self.refreshLocal()
         }
+    }
+
+    func setPrivacyShield(_ enabled: Bool) {
+        PrivacyShield.shared.setEnabled(enabled)
+        privacyShieldEnabled = PrivacyShield.shared.isEnabled
     }
 
     func setLockScreenAccess(_ enabled: Bool) {

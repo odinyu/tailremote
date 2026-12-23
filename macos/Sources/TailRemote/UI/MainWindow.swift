@@ -61,6 +61,7 @@ final class HubViewController: NSViewController {
     private var lastFooterAppVersion: String?
     private let displayErrorLabel = HubTheme.makeLabel("", size: 12, color: .systemRed)
     private let remoteUnlockCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let privacyShieldCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let launchAtLoginCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
 
     private var observers: [NSObjectProtocol] = []
@@ -278,7 +279,11 @@ final class HubViewController: NSViewController {
 
         displayErrorLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        for (cb, action) in [(remoteUnlockCheckbox, #selector(toggleRemoteUnlock(_:))), (launchAtLoginCheckbox, #selector(toggleLaunchAtLogin(_:)))] {
+        for (cb, action) in [
+            (remoteUnlockCheckbox, #selector(toggleRemoteUnlock(_:))),
+            (privacyShieldCheckbox, #selector(togglePrivacyShield(_:))),
+            (launchAtLoginCheckbox, #selector(toggleLaunchAtLogin(_:)))
+        ] {
             cb.target = self
             cb.action = action
             cb.translatesAutoresizingMaskIntoConstraints = false
@@ -290,8 +295,9 @@ final class HubViewController: NSViewController {
             displayErrorLabel,
             HubTheme.makeSpacer(),
             remoteUnlockCheckbox,
+            privacyShieldCheckbox,
             launchAtLoginCheckbox
-        ], orientation: .horizontal, alignment: .centerY, spacing: 12)
+        ], orientation: .horizontal, alignment: .centerY, spacing: 10)
         footerBar.addSubview(footerStack)
         footerStack.pinEdges(to: footerBar, horizontal: 18, vertical: 12)
 
@@ -448,6 +454,10 @@ final class HubViewController: NSViewController {
         remoteUnlockCheckbox.attributedTitle = NSAttributedString(string: lang.t("footer.remoteUnlock"), attributes: checkboxAttrs)
         remoteUnlockCheckbox.state = state.lockScreenAccess ? .on : .off
         remoteUnlockCheckbox.toolTip = lang.t("footer.remoteUnlockHelp")
+
+        privacyShieldCheckbox.attributedTitle = NSAttributedString(string: lang.t("footer.privacy"), attributes: checkboxAttrs)
+        privacyShieldCheckbox.state = state.privacyShieldEnabled ? .on : .off
+        privacyShieldCheckbox.toolTip = lang.t("footer.privacyHelp")
 
         launchAtLoginCheckbox.attributedTitle = NSAttributedString(string: lang.t("footer.launchAtLogin"), attributes: checkboxAttrs)
         launchAtLoginCheckbox.state = state.launchAtLogin ? .on : .off
@@ -648,6 +658,12 @@ final class HubViewController: NSViewController {
         let desired = sender.state == .on
         render(model.makeState(), force: true)
         model.setLockScreenAccess(desired)
+    }
+
+    @objc private func togglePrivacyShield(_ sender: NSButton) {
+        let desired = sender.state == .on
+        render(model.makeState(), force: true)
+        model.setPrivacyShield(desired)
     }
 
     @objc private func toggleLaunchAtLogin(_ sender: NSButton) {

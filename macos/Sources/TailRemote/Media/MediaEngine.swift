@@ -8,6 +8,7 @@ final class MediaEngine {
     private var sessions: [String: ActiveSession] = [:]
     private var activity: NSObjectProtocol?
     private nonisolated(unsafe) var screenWakeObserver: NSObjectProtocol?
+    private nonisolated(unsafe) var privacyShieldObserver: NSObjectProtocol?
     private nonisolated(unsafe) var displayReconfigRegistered = false
     private var captureRestartTask: Task<Void, Never>?
     var onAllSessionsClosed: (() -> Void)?
@@ -17,6 +18,10 @@ final class MediaEngine {
         if let observer = screenWakeObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
             screenWakeObserver = nil
+        }
+        if let observer = privacyShieldObserver {
+            NotificationCenter.default.removeObserver(observer)
+            privacyShieldObserver = nil
         }
         if displayReconfigRegistered {
             CGDisplayRemoveReconfigurationCallback(
@@ -31,6 +36,17 @@ final class MediaEngine {
         if screenWakeObserver == nil {
             screenWakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
                 forName: NSWorkspace.screensDidWakeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.scheduleCaptureRestart()
+                }
+            }
+        }
+        if privacyShieldObserver == nil {
+            privacyShieldObserver = NotificationCenter.default.addObserver(
+                forName: PrivacyShield.didChangeNotification,
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
@@ -56,6 +72,10 @@ final class MediaEngine {
         if let observer = screenWakeObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
             screenWakeObserver = nil
+        }
+        if let observer = privacyShieldObserver {
+            NotificationCenter.default.removeObserver(observer)
+            privacyShieldObserver = nil
         }
         if displayReconfigRegistered {
             CGDisplayRemoveReconfigurationCallback(

@@ -4,6 +4,7 @@ import VirtualDisplay
 
 @MainActor
 final class PlatformDisplays {
+    static let mainDisplayDidChangeNotification = Notification.Name("TailRemoteMainDisplayDidChange")
     private struct VirtualSpec {
         let width: Int
         let height: Int
@@ -125,8 +126,16 @@ final class PlatformDisplays {
 
     func removeVirtual() throws {
         guard !configuringVirtual else { throw PlatformError("A virtual display change is in progress.", status: 409) }
-        if let id = monitor?.displayID, CGMainDisplayID() == id {
-            try switchMainAwayFromVirtual()
+        let virtualID = monitor?.displayID
+        let wasMain = settings.virtualIsMain || virtualID == CGMainDisplayID()
+        if wasMain {
+            do {
+                try switchMainAwayFromVirtual()
+            } catch {
+                // Removing the virtual display makes macOS fall back to a physical display.
+                // Persist the cleanup regardless so a failed switch never traps the Mac in virtual mode.
+                NSLog("TailRemote: switch main away from virtual failed: %@", error.localizedDescription)
+            }
         }
         var next = settings
         next.virtualDisplay = nil
@@ -136,11 +145,16 @@ final class PlatformDisplays {
         next.appliedModes?["virtual"] = nil
         try save(next)
         monitor = nil
+        NotificationCenter.default.post(name: Self.mainDisplayDidChangeNotification, object: nil)
     }
 
     var isVirtualMain: Bool {
         guard let id = monitor?.displayID else { return false }
         return CGMainDisplayID() == id
+    }
+
+    var hasVirtualDisplay: Bool {
+        monitor != nil
     }
 
     func setMain(_ id: CGDirectDisplayID) throws {
@@ -163,6 +177,7 @@ final class PlatformDisplays {
             next.physicalArrangement = nil
         }
         try save(next)
+        NotificationCenter.default.post(name: Self.mainDisplayDidChangeNotification, object: nil)
     }
 
     private func arrangementSnapshot() -> [String: [Int]] {

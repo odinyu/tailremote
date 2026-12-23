@@ -146,6 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     guard let self else { return }
                     do { try await self.host.displays.restoreVirtual() }
                     catch { self.host.displayError = error.localizedDescription }
+                    self.mainWindow?.scheduleMoveToMainScreen()
                     self.mainWindow?.model.refreshLocal()
                 }
 
@@ -307,6 +308,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
         menu.addItem(withTitle: AppLanguage.t("menu.open"), action: #selector(openMainWindow), keyEquivalent: ",").target = self
+        if host.displays.hasVirtualDisplay {
+            menu.addItem(withTitle: AppLanguage.t("menu.exitVirtual"), action: #selector(exitVirtualDisplayMode), keyEquivalent: "").target = self
+        }
         if host.networkError != nil {
             menu.addItem(withTitle: AppLanguage.t("menu.connectTailscale"), action: #selector(connectAgain), keyEquivalent: "").target = self
         }
@@ -600,6 +604,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func connectAgain() { Task { await connectTailnet() } }
+
+    @objc private func exitVirtualDisplayMode() {
+        do {
+            try host.removeVirtualDisplay()
+        } catch {
+            host.displayError = error.localizedDescription
+        }
+        mainWindow?.scheduleMoveToMainScreen()
+        mainWindow?.model.refreshLocal()
+    }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         openMainWindow()

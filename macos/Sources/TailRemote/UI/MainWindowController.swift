@@ -47,12 +47,39 @@ final class MainWindowController: NSObject {
     private var userResized = false
     private var lastTargetHeight: CGFloat = HubTheme.initialHeight
     private var suppressNextBecomeKeyRefresh = false
+    private var mainDisplayObserver: NSObjectProtocol?
+    private var screenParametersObserver: NSObjectProtocol?
 
     init(model: HubViewModel) {
         self.model = model
+        super.init()
+        mainDisplayObserver = NotificationCenter.default.addObserver(
+            forName: PlatformDisplays.mainDisplayDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.scheduleMoveToMainScreen()
+            }
+        }
+        screenParametersObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.scheduleMoveToMainScreen()
+            }
+        }
     }
 
     deinit {
+        if let mainDisplayObserver {
+            NotificationCenter.default.removeObserver(mainDisplayObserver)
+        }
+        if let screenParametersObserver {
+            NotificationCenter.default.removeObserver(screenParametersObserver)
+        }
         pollTimer?.invalidate()
         peerTimer?.invalidate()
         NotificationCenter.default.removeObserver(self)
@@ -96,6 +123,7 @@ final class MainWindowController: NSObject {
         suppressNextBecomeKeyRefresh = !shouldRefresh && !(window?.isKeyWindow ?? false)
         NSApp.setActivationPolicy(.regular)
         window?.makeKeyAndOrderFront(nil)
+        scheduleMoveToMainScreen()
         window?.repositionTrafficLights()
         NSApp.activate(ignoringOtherApps: true)
         if !uiTestMode { startPolling() }
@@ -154,6 +182,39 @@ final class MainWindowController: NSObject {
             ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             window.animator().setFrame(targetFrame, display: true)
         }
+    }
+
+    private func mainScreen() -> NSScreen? {
+        let mainID = CGMainDisplayID()
+        if let screen = NSScreen.screens.first(where: {
+            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == mainID
+        }) {
+            return screen
+        }
+        return NSScreen.main ?? NSScreen.screens.first
+    }
+
+    func scheduleMoveToMainScreen() {
+        moveToMainScreenIfNeeded()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.moveToMainScreenIfNeeded()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            self?.moveToMainScreenIfNeeded()
+        }
+    }
+
+    func moveToMainScreenIfNeeded() {
+        guard let window, let main = mainScreen() else { return }
+        let visible = main.visibleFrame
+        let frame = window.frame
+        let center = NSPoint(x: frame.midX, y: frame.midY)
+        guard !visible.contains(center) else { return }
+        let origin = NSPoint(
+            x: (visible.midX - frame.width / 2).rounded(),
+            y: (visible.midY - frame.height / 2).rounded()
+        )
+        window.setFrameOrigin(origin)
     }
 
     @objc private func windowWillClose(_ notification: Notification) {

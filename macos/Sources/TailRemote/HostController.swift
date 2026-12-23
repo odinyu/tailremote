@@ -591,8 +591,13 @@ final class HostController {
             }
             try displays.setMain(virtualID)
         } else {
-            try displays.removeVirtual()
+            try removeVirtualDisplay()
         }
+        displayError = nil
+    }
+
+    func removeVirtualDisplay() throws {
+        try displays.removeVirtual()
         displayError = nil
     }
 

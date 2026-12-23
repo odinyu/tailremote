@@ -44,6 +44,7 @@ extension AppLanguage {
     menu.controlling
     menu.unavailable
     menu.open
+    menu.exitVirtual
     menu.connectTailscale
     menu.quit
     status.connected
@@ -116,6 +117,7 @@ extension AppLanguage {
         {name} · Controlling this Mac
         {name} · Unavailable
         Open TailRemote…
+        Exit Virtual Display Mode
         Connect to Tailscale
 
         Quit TailRemote
@@ -188,6 +190,7 @@ extension AppLanguage {
         {name} · 正在控制此 Mac
         {name} · 不可用
         打开 TailRemote…
+        退出虚拟屏幕模式
         连接 Tailscale
 
         退出 TailRemote
@@ -260,6 +263,7 @@ extension AppLanguage {
         {name} · 正在控制此 Mac
         {name} · 無法使用
         開啟 TailRemote…
+        結束虛擬螢幕模式
         連線至 Tailscale
 
         結束 TailRemote
@@ -332,6 +336,7 @@ extension AppLanguage {
         {name} · この Mac を操作中
         {name} · 利用不可
         TailRemote を開く…
+        仮想ディスプレイモードを終了
         Tailscale に接続
 
         TailRemote を終了
@@ -404,6 +409,7 @@ extension AppLanguage {
         {name} · 이 Mac 제어 중
         {name} · 사용 불가
         TailRemote 열기…
+        가상 디스플레이 모드 종료
         Tailscale 연결
 
         TailRemote 종료
@@ -476,6 +482,7 @@ extension AppLanguage {
         {name} · Steuert diesen Mac
         {name} · Nicht verfügbar
         TailRemote öffnen…
+        Virtuellen Anzeigemodus beenden
         Mit Tailscale verbinden
 
         TailRemote beenden
@@ -548,6 +555,7 @@ extension AppLanguage {
         {name} · Contrôle ce Mac
         {name} · Indisponible
         Ouvrir TailRemote…
+        Quitter le mode écran virtuel
         Se connecter à Tailscale
 
         Quitter TailRemote
@@ -620,6 +628,7 @@ extension AppLanguage {
         {name} · Controlando este Mac
         {name} · No disponible
         Abrir TailRemote…
+        Salir del modo de pantalla virtual
         Conectar a Tailscale
 
         Salir de TailRemote
@@ -692,6 +701,7 @@ extension AppLanguage {
         {name} · Controlando este Mac
         {name} · Indisponível
         Abrir TailRemote…
+        Sair do modo de tela virtual
         Conectar ao Tailscale
 
         Sair do TailRemote

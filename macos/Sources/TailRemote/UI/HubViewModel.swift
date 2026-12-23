@@ -46,6 +46,7 @@ struct HubState: Equatable {
     let launchAtLogin: Bool
     let lockScreenAccess: Bool
     let privacyShieldEnabled: Bool
+    let autoLockOnSessionEnd: Bool
     let headless: Bool
     let headlessBusy: Bool
     let headlessResolution: String
@@ -126,6 +127,9 @@ final class HubViewModel {
     }
     var privacyShieldEnabled = PrivacyShield.shared.isEnabled {
         didSet { if privacyShieldEnabled != oldValue { notifyChange() } }
+    }
+    var autoLockOnSessionEnd = PlatformScreenLock.autoLockOnDisconnect {
+        didSet { if autoLockOnSessionEnd != oldValue { notifyChange() } }
     }
     var headless = false {
         didSet { if headless != oldValue { notifyChange() } }
@@ -298,6 +302,7 @@ final class HubViewModel {
             launchAtLogin: launchAtLogin,
             lockScreenAccess: lockScreenAccess,
             privacyShieldEnabled: privacyShieldEnabled,
+            autoLockOnSessionEnd: autoLockOnSessionEnd,
             headless: headless,
             headlessBusy: headlessBusy,
             headlessResolution: headlessResolution,
@@ -355,6 +360,7 @@ final class HubViewModel {
             launchAtLogin = SMAppService.mainApp.status == .enabled
             lockScreenAccess = PrivilegedDaemonService.isEnabled
             privacyShieldEnabled = PrivacyShield.shared.isEnabled
+            autoLockOnSessionEnd = PlatformScreenLock.autoLockOnDisconnect
             let rows = host.displays.list()
             if let row = rows.first(where: { $0["isVirtual"] as? Bool == true }),
                let width = row["width"] as? Int,
@@ -668,6 +674,11 @@ final class HubViewModel {
     func setPrivacyShield(_ enabled: Bool) {
         PrivacyShield.shared.setEnabled(enabled)
         privacyShieldEnabled = PrivacyShield.shared.isEnabled
+    }
+
+    func setAutoLockOnSessionEnd(_ enabled: Bool) {
+        PlatformScreenLock.autoLockOnDisconnect = enabled
+        autoLockOnSessionEnd = PlatformScreenLock.autoLockOnDisconnect
     }
 
     func setLockScreenAccess(_ enabled: Bool) {

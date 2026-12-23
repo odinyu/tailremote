@@ -62,6 +62,7 @@ final class HubViewController: NSViewController {
     private let displayErrorLabel = HubTheme.makeLabel("", size: 12, color: .systemRed)
     private let remoteUnlockCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let privacyShieldCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let autoLockCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let launchAtLoginCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
 
     private var observers: [NSObjectProtocol] = []
@@ -282,6 +283,7 @@ final class HubViewController: NSViewController {
         for (cb, action) in [
             (remoteUnlockCheckbox, #selector(toggleRemoteUnlock(_:))),
             (privacyShieldCheckbox, #selector(togglePrivacyShield(_:))),
+            (autoLockCheckbox, #selector(toggleAutoLock(_:))),
             (launchAtLoginCheckbox, #selector(toggleLaunchAtLogin(_:)))
         ] {
             cb.target = self
@@ -296,6 +298,7 @@ final class HubViewController: NSViewController {
             HubTheme.makeSpacer(),
             remoteUnlockCheckbox,
             privacyShieldCheckbox,
+            autoLockCheckbox,
             launchAtLoginCheckbox
         ], orientation: .horizontal, alignment: .centerY, spacing: 10)
         footerBar.addSubview(footerStack)
@@ -458,6 +461,10 @@ final class HubViewController: NSViewController {
         privacyShieldCheckbox.attributedTitle = NSAttributedString(string: lang.t("footer.privacy"), attributes: checkboxAttrs)
         privacyShieldCheckbox.state = state.privacyShieldEnabled ? .on : .off
         privacyShieldCheckbox.toolTip = lang.t("footer.privacyHelp")
+
+        autoLockCheckbox.attributedTitle = NSAttributedString(string: lang.t("footer.autoLock"), attributes: checkboxAttrs)
+        autoLockCheckbox.state = state.autoLockOnSessionEnd ? .on : .off
+        autoLockCheckbox.toolTip = lang.t("footer.autoLockHelp")
 
         launchAtLoginCheckbox.attributedTitle = NSAttributedString(string: lang.t("footer.launchAtLogin"), attributes: checkboxAttrs)
         launchAtLoginCheckbox.state = state.launchAtLogin ? .on : .off
@@ -664,6 +671,12 @@ final class HubViewController: NSViewController {
         let desired = sender.state == .on
         render(model.makeState(), force: true)
         model.setPrivacyShield(desired)
+    }
+
+    @objc private func toggleAutoLock(_ sender: NSButton) {
+        let desired = sender.state == .on
+        render(model.makeState(), force: true)
+        model.setAutoLockOnSessionEnd(desired)
     }
 
     @objc private func toggleLaunchAtLogin(_ sender: NSButton) {

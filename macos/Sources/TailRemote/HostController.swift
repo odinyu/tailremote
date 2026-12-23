@@ -36,6 +36,9 @@ final class HostController {
         engine.onAllSessionsClosed = { [weak self] in
             self?.scheduleDisplayRestore()
         }
+        engine.onLastViewerDisconnected = { [weak self] in
+            self?.lockAfterRemoteSessionEnded()
+        }
         engine.onSessionCountChanged = { [weak self] count in
             self?.transfer.setWatching(count > 0)
         }
@@ -53,6 +56,11 @@ final class HostController {
         }
         restoreWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.0, execute: work)
+    }
+
+    private func lockAfterRemoteSessionEnded() {
+        guard PlatformScreenLock.lockIfEnabled() else { return }
+        NSLog("TailRemote: locked screen after last remote session ended")
     }
 
     @inline(never)
@@ -260,6 +268,7 @@ final class HostController {
             "displays": displays.list(),
             "headless": displays.isVirtualMain,
             "privacy": privacyPayload(),
+            "autoLockOnSessionEnd": PlatformScreenLock.autoLockOnDisconnect,
             "version": appVersion,
             "codecs": media.supportedCodecs, "localSettings": req.local,
             "directAccess": req.direct,

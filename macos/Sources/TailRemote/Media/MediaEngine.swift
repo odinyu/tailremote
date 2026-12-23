@@ -12,6 +12,7 @@ final class MediaEngine {
     private nonisolated(unsafe) var displayReconfigRegistered = false
     private var captureRestartTask: Task<Void, Never>?
     var onAllSessionsClosed: (() -> Void)?
+    var onLastViewerDisconnected: (() -> Void)?
     var onSessionCountChanged: ((Int) -> Void)?
 
     deinit {
@@ -358,10 +359,15 @@ final class MediaEngine {
 
     func close(sessionID: String) {
         let removed = sessions.removeValue(forKey: sessionID)
+        let removedWasConnected = removed?.isConnected == true
+        let otherViewerConnected = sessions.values.contains { $0.isConnected }
         removed?.shutdown()
         updateActivity()
         if removed != nil && sessions.isEmpty {
             onAllSessionsClosed?()
+        }
+        if removedWasConnected && !otherViewerConnected {
+            onLastViewerDisconnected?()
         }
     }
 }
@@ -385,6 +391,7 @@ private final class ActiveSession {
 
     private var connected = false
     private var captureStarted = false
+    var isConnected: Bool { connected }
     private var closed = false
     private var prepareTask: Task<Void, Error>?
     private var lastSwitchTask: Task<Void, Never>?

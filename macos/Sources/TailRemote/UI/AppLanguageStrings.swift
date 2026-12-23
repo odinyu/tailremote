@@ -88,6 +88,8 @@ extension AppLanguage {
     footer.remoteUnlockHelp
     footer.privacy
     footer.privacyHelp
+    footer.autoLock
+    footer.autoLockHelp
     footer.launchAtLogin
     ai.copy
     ai.copied
@@ -162,6 +164,8 @@ extension AppLanguage {
         Allow typing your password remotely on the macOS Lock Screen
         Privacy
         Darken this Mac’s local screen while a remote viewer is connected. The remote view is unaffected.
+        Auto-lock
+        Lock this Mac immediately when the last remote-control session ends.
         Launch at login
 
         Copy for AI
@@ -235,6 +239,8 @@ extension AppLanguage {
         允许在 macOS 锁屏界面远程输入密码
         防窥
         远端连接时遮挡本机屏幕（本机黑屏）；远端画面不受影响。
+        自动锁屏
+        最后一个远程控制会话结束后立即锁定本机屏幕。
         开机自启
 
         复制给 AI 排错
@@ -308,6 +314,8 @@ extension AppLanguage {
         允許在 macOS 鎖定畫面遠端輸入密碼
         防窺
         遠端連線時遮擋本機螢幕（本機黑屏）；遠端畫面不受影響。
+        自動鎖屏
+        最後一個遠端控制工作階段結束後立即鎖定本機螢幕。
         登入時啟動
 
         複製給 AI 排錯
@@ -381,6 +389,8 @@ extension AppLanguage {
         macOS のロック画面でリモートからパスワード入力を許可
         プライバシー
         リモート接続中にこの Mac のローカル画面を暗く覆います。リモート画面には影響しません。
+        自動ロック
+        最後のリモート操作セッションが終了したら、この Mac を即座にロックします。
         ログイン時に起動
 
         AI にコピーして診断
@@ -454,6 +464,8 @@ extension AppLanguage {
         macOS 잠금 화면에서 원격으로 암호 입력 허용
         프라이버시
         원격 연결 중 이 Mac의 로컬 화면을 가립니다. 원격 화면에는 영향을 주지 않습니다.
+        자동 잠금
+        마지막 원격 제어 세션이 끝나면 이 Mac을 즉시 잠급니다.
         로그인 시 실행
 
         AI에 복사하여 해결
@@ -527,6 +539,8 @@ extension AppLanguage {
         Passworteingabe auf dem macOS-Sperrbildschirm erlauben
         Privatsphäre
         Blendet den lokalen Bildschirm dieses Mac während einer Remoteverbindung ab. Die Remote-Ansicht bleibt unverändert.
+        Automatisch sperren
+        Sperrt diesen Mac sofort, wenn die letzte Remote-Steuerungssitzung endet.
         Beim Start öffnen
 
         Für KI kopieren
@@ -600,6 +614,8 @@ extension AppLanguage {
         Autoriser la saisie du mot de passe sur l’écran verrouillé
         Confidentialité
         Masque l’écran local de ce Mac pendant une connexion à distance. La vue distante n’est pas affectée.
+        Verrouillage auto
+        Verrouille immédiatement ce Mac lorsque la dernière session de contrôle à distance se termine.
         Ouvrir au démarrage
 
         Copier pour l’IA
@@ -673,6 +689,8 @@ extension AppLanguage {
         Permitir escribir la contraseña en la pantalla bloqueada de macOS
         Privacidad
         Cubre la pantalla local de este Mac durante una conexión remota. La vista remota no se ve afectada.
+        Bloqueo automático
+        Bloquea este Mac inmediatamente cuando finaliza la última sesión de control remoto.
         Iniciar al encender
 
         Copiar para IA
@@ -746,6 +764,8 @@ extension AppLanguage {
         Permitir digitar sua senha na tela bloqueada do macOS
         Privacidade
         Escurece a tela local deste Mac durante uma conexão remota. A visualização remota não é afetada.
+        Bloqueio automático
+        Bloqueia este Mac imediatamente quando a última sessão de controle remoto termina.
         Iniciar com o sistema
         Copiar para IA
         Copiado · Colar na IA
